@@ -1,7 +1,4 @@
-/**
- * useAgenticStream
- * SSE 流式连接 Hook，支持自动重连与错误处理
- */
+/** React state management for cancellable, reconnecting Agentic SSE runs. */
 
 import { useState, useRef, useCallback, useEffect } from 'react';
 import { streamAgent } from '../utils/api';
@@ -10,31 +7,20 @@ import type {
   SseEvent,
   OrchestratorResult,
   DoneEventPayload,
+  ErrorEventPayload,
 } from '../types/agentic';
 
 export interface UseAgenticStreamReturn {
-  /** 是否已建立 SSE 连接 */
   connected: boolean;
-  /** 是否正在加载（连接中或重试中） */
   loading: boolean;
-  /** 错误消息，null 表示无错误 */
   error: string | null;
-  /** 已接收的全部 SSE 事件 */
   events: SseEvent[];
-  /** 当收到 done 事件时，解析出的最终结果 */
   currentResult: OrchestratorResult | null;
-  /** 启动流式请求 */
   startStream: (request: RunAgentRequest) => void;
-  /** 立即中断当前流并重置重试 */
   stopStream: () => void;
-  /** 完全重置所有状态 */
   reset: () => void;
 }
 
-/**
- * @param maxRetries  连接失败后的最大重试次数（默认 3）
- * @param retryDelay  每次重试的间隔毫秒数（默认 2000）
- */
 export function useAgenticStream(
   maxRetries = 3,
   retryDelay = 2000,
@@ -49,23 +35,21 @@ export function useAgenticStream(
   const retryCountRef = useRef(0);
   const reconnectTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const requestRef = useRef<RunAgentRequest | null>(null);
+  const finishedRef = useRef(true);
 
-  /** 停止当前流并重置重试计时器 */
   const stopStream = useCallback(() => {
+    finishedRef.current = true;
     if (reconnectTimerRef.current) {
       clearTimeout(reconnectTimerRef.current);
       reconnectTimerRef.current = null;
     }
-    if (abortRef.current) {
-      abortRef.current();
-      abortRef.current = null;
-    }
+    abortRef.current?.();
+    abortRef.current = null;
     requestRef.current = null;
     setConnected(false);
     setLoading(false);
   }, []);
 
-  /** 重置所有状态到初始值 */
   const reset = useCallback(() => {
     stopStream();
     setEvents([]);
@@ -74,76 +58,85 @@ export function useAgenticStream(
     retryCountRef.current = 0;
   }, [stopStream]);
 
-  /** 启动流式连接（会自动中断之前的连接） */
   const startStream = useCallback(
     (request: RunAgentRequest) => {
-      // 1. 先清理旧连接
       stopStream();
-
-      // 2. 初始化状态
       setLoading(true);
       setError(null);
       setEvents([]);
       setCurrentResult(null);
       retryCountRef.current = 0;
+      finishedRef.current = false;
       requestRef.current = request;
+
+      const isCurrent = (candidate: RunAgentRequest) =>
+        requestRef.current === candidate && !finishedRef.current;
 
       const attemptConnection = async (): Promise<void> => {
         const currentRequest = requestRef.current;
         if (!currentRequest) return;
+        const controller = new AbortController();
+        abortRef.current = () => controller.abort();
+
+        const handleFailure = (err: Error) => {
+          if (!isCurrent(currentRequest)) return;
+          setConnected(false);
+          if (retryCountRef.current < maxRetries) {
+            retryCountRef.current += 1;
+            // A retry starts a new POST run; discard partial events from the
+            // aborted attempt so the UI never shows duplicate or mixed plans.
+            setEvents([]);
+            setCurrentResult(null);
+            reconnectTimerRef.current = setTimeout(() => {
+              if (isCurrent(currentRequest)) void attemptConnection();
+            }, retryDelay);
+          } else {
+            finishedRef.current = true;
+            setError(err.message);
+            setLoading(false);
+          }
+        };
 
         try {
           const abort = await streamAgent(currentRequest, {
+            signal: controller.signal,
             onEvent: (event) => {
-              setEvents((prev) => [...prev, event]);
+              if (!isCurrent(currentRequest)) return;
+              setEvents((previous) => [...previous, event]);
               if (event.type === 'done') {
-                setCurrentResult((event.payload as DoneEventPayload).result);
+                finishedRef.current = true;
+                const payload = event.payload as DoneEventPayload;
+                setCurrentResult(payload.result);
+                setConnected(false);
+                setLoading(false);
+              } else if (event.type === 'error') {
+                finishedRef.current = true;
+                const payload = event.payload as ErrorEventPayload;
+                setError(payload.message);
                 setConnected(false);
                 setLoading(false);
               }
             },
-            onError: (err) => {
-              if (
-                retryCountRef.current < maxRetries &&
-                requestRef.current === currentRequest
-              ) {
-                retryCountRef.current += 1;
-                reconnectTimerRef.current = setTimeout(() => {
-                  if (requestRef.current === currentRequest) {
-                    void attemptConnection();
-                  }
-                }, retryDelay);
-              } else {
-                setError(err.message);
-                setConnected(false);
-                setLoading(false);
-              }
-            },
+            onError: handleFailure,
             onClose: () => {
-              setConnected(false);
-              setLoading(false);
+              if (isCurrent(currentRequest)) {
+                handleFailure(new Error('Stream closed before the done event'));
+              }
             },
           });
 
-          abortRef.current = abort;
+          if (!isCurrent(currentRequest)) {
+            abort();
+            return;
+          }
+          abortRef.current = () => {
+            controller.abort();
+            abort();
+          };
           setConnected(true);
         } catch (err) {
-          const message = err instanceof Error ? err.message : String(err);
-          if (
-            retryCountRef.current < maxRetries &&
-            requestRef.current === currentRequest
-          ) {
-            retryCountRef.current += 1;
-            reconnectTimerRef.current = setTimeout(() => {
-              if (requestRef.current === currentRequest) {
-                void attemptConnection();
-              }
-            }, retryDelay);
-          } else {
-            setError(message);
-            setConnected(false);
-            setLoading(false);
-          }
+          if (controller.signal.aborted) return;
+          handleFailure(err instanceof Error ? err : new Error(String(err)));
         }
       };
 
@@ -152,15 +145,12 @@ export function useAgenticStream(
     [stopStream, maxRetries, retryDelay],
   );
 
-  // 组件卸载时清理所有副作用
   useEffect(() => {
     return () => {
-      if (reconnectTimerRef.current) {
-        clearTimeout(reconnectTimerRef.current);
-      }
-      if (abortRef.current) {
-        abortRef.current();
-      }
+      finishedRef.current = true;
+      requestRef.current = null;
+      if (reconnectTimerRef.current) clearTimeout(reconnectTimerRef.current);
+      abortRef.current?.();
     };
   }, []);
 

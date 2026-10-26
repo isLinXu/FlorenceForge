@@ -69,120 +69,115 @@ class CheckpointManager:
         lora_manager=None,
         global_step: Optional[int] = None,
     ) -> None:
-        """保存检查点
-        
-        Args:
-            epoch: 当前 epoch
-            optimizer: 优化器
-            lr_scheduler: 学习率调度器
-            metrics: 当前指标
-            is_best: 是否为最佳模型
-            async_save: 是否异步保存
-            lora_manager: LoRA 管理器（可选，用于持久化 LoRA 状态）
-            global_step: 全局训练步数（可选）
-        """
-        # 如果设置了 save_best_only 且不是最佳模型，跳过
+        """Save a consistent checkpoint snapshot, optionally on a worker thread."""
         if self.save_best_only and not is_best:
             return
-        
-        checkpoint_dir = self.output_dir / f"checkpoint-epoch-{epoch}"
-        
+
         if async_save:
-            # 等待上一次异步保存完成
             self._wait_for_pending_save()
-            
-            # 提交异步保存任务
+
+        # Snapshot live tensors on the training thread. Passing model/optimizer
+        # objects to the worker would let the next training step mutate them
+        # while they are being serialized.
+        checkpoint = self._build_checkpoint_snapshot(
+            epoch=epoch,
+            optimizer=optimizer,
+            lr_scheduler=lr_scheduler,
+            metrics=metrics,
+            lora_manager=lora_manager,
+            global_step=global_step,
+        )
+        checkpoint_dir = self.output_dir / f"checkpoint-epoch-{epoch}"
+
+        if async_save:
             self._current_save_future = self._executor.submit(
                 self._do_save_checkpoint,
-                epoch,
                 checkpoint_dir,
-                optimizer,
-                lr_scheduler,
-                metrics,
+                checkpoint,
                 is_best,
-                lora_manager,
-                global_step,
             )
             logger.info(f"📦 检查点保存任务已提交（异步）：{checkpoint_dir}")
         else:
-            # 同步保存
-            self._do_save_checkpoint(
-                epoch,
-                checkpoint_dir,
-                optimizer,
-                lr_scheduler,
-                metrics,
-                is_best,
-                lora_manager,
-                global_step,
-            )
-    
-    def _do_save_checkpoint(
+            self._do_save_checkpoint(checkpoint_dir, checkpoint, is_best)
+
+    def _build_checkpoint_snapshot(
         self,
         epoch: int,
-        checkpoint_dir: Path,
         optimizer: torch.optim.Optimizer,
         lr_scheduler,
         metrics: Optional[Dict[str, float]],
-        is_best: bool,
         lora_manager=None,
         global_step: Optional[int] = None,
+    ) -> Dict[str, Any]:
+        checkpoint = {
+            "epoch": epoch,
+            "model_state_dict": self._snapshot_to_cpu(
+                self._get_model_state_dict()
+            ),
+            "optimizer_state_dict": self._snapshot_to_cpu(
+                optimizer.state_dict()
+            ),
+            "lr_scheduler_state_dict": self._snapshot_to_cpu(
+                lr_scheduler.state_dict() if lr_scheduler is not None else None
+            ),
+            "metrics": self._snapshot_to_cpu(metrics or {}),
+            "config": self._snapshot_to_cpu(self._config_to_dict()),
+        }
+        if global_step is not None:
+            checkpoint["global_step"] = global_step
+        if lora_manager is not None:
+            lora_state = self._snapshot_to_cpu(
+                self._collect_lora_state(lora_manager)
+            )
+            if lora_state:
+                checkpoint["lora_state"] = lora_state
+        return checkpoint
+
+    @classmethod
+    def _snapshot_to_cpu(cls, value):
+        """Recursively detach tensors and copy mutable checkpoint metadata."""
+        if isinstance(value, torch.Tensor):
+            return value.detach().to(device="cpu", copy=True)
+        if isinstance(value, dict):
+            return {
+                cls._snapshot_to_cpu(key): cls._snapshot_to_cpu(item)
+                for key, item in value.items()
+            }
+        if isinstance(value, list):
+            return [cls._snapshot_to_cpu(item) for item in value]
+        if isinstance(value, tuple):
+            return tuple(cls._snapshot_to_cpu(item) for item in value)
+        import copy
+
+        return copy.deepcopy(value)
+
+    def _do_save_checkpoint(
+        self,
+        checkpoint_dir: Path,
+        checkpoint: Dict[str, Any],
+        is_best: bool,
     ) -> None:
-        """执行检查点保存（内部方法）
-        
-        Args:
-            epoch: 当前 epoch
-            checkpoint_dir: 检查点目录
-            optimizer: 优化器
-            lr_scheduler: 学习率调度器
-            metrics: 当前指标
-            is_best: 是否为最佳模型
-            lora_manager: LoRA 管理器（可选）
-            global_step: 全局训练步数（可选）
-        """
+        """Serialize an immutable snapshot without touching live training state."""
         with self._saving_lock:
             checkpoint_dir.mkdir(parents=True, exist_ok=True)
-            
-            # 构建检查点数据
-            checkpoint = {
-                'epoch': epoch,
-                'model_state_dict': self._get_model_state_dict(),
-                'optimizer_state_dict': optimizer.state_dict(),
-                'lr_scheduler_state_dict': lr_scheduler.state_dict() if lr_scheduler is not None else None,
-                'metrics': metrics or {},
-                'config': self._config_to_dict()
-            }
-            if global_step is not None:
-                checkpoint['global_step'] = global_step
-            
-            # 保存 LoRA 状态到检查点字典（如果提供了 lora_manager）
-            if lora_manager is not None:
-                lora_state = self._collect_lora_state(lora_manager)
-                if lora_state:
-                    checkpoint['lora_state'] = lora_state
-            
-            # 保存检查点（原子写，避免崩溃残留损坏文件）
             checkpoint_path = checkpoint_dir / "checkpoint.pt"
             atomic_torch_save(checkpoint, checkpoint_path)
-            
-            # 保存配置
+
             config_path = checkpoint_dir / "config.json"
-            with open(config_path, 'w', encoding='utf-8') as f:
-                json.dump(self._config_to_dict(), f, indent=2, ensure_ascii=False)
-            
-            # 保存 LoRA 状态（如果提供了 lora_manager）
-            if lora_manager is not None:
-                self.save_lora_state(lora_manager, checkpoint_dir)
-            
-            # 如果是最佳模型，更新记录
+            with open(config_path, "w", encoding="utf-8") as f:
+                json.dump(checkpoint["config"], f, indent=2, ensure_ascii=False)
+
+            lora_state = checkpoint.get("lora_state")
+            if lora_state:
+                lora_path = checkpoint_dir / "lora_state.json"
+                with open(lora_path, "w", encoding="utf-8") as f:
+                    json.dump(lora_state, f, indent=2, ensure_ascii=False)
+
             if is_best:
                 self.best_checkpoint_path = checkpoint_dir
-                best_marker = checkpoint_dir / "BEST_MODEL"
-                best_marker.touch()
-            
+                (checkpoint_dir / "BEST_MODEL").touch()
+
             logger.info(f"✅ 检查点已保存：{checkpoint_dir}")
-            
-            # 清理旧检查点
             self._cleanup_old_checkpoints()
 
     def _config_to_dict(self) -> Dict[str, Any]:

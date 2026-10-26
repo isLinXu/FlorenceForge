@@ -259,7 +259,7 @@ class TrainingLoop:
             # 任务级别统计
             task_type, sample_count = self._get_task_type_and_count(batch)
             if task_type is not None:
-                task_losses[task_type] += actual_loss
+                task_losses[task_type] += actual_loss * sample_count
                 task_samples[task_type] += sample_count
 
             # MoE 损失统计（供日志和指标使用）
@@ -426,7 +426,7 @@ class TrainingLoop:
                 # 任务级别统计
                 task_type, sample_count = self._get_task_type_and_count(batch)
                 if task_type is not None:
-                    task_losses[task_type] += actual_loss
+                    task_losses[task_type] += actual_loss * sample_count
                     task_samples[task_type] += sample_count
                 
                 # 更新进度条

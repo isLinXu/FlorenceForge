@@ -148,3 +148,132 @@ class TestMultiDatasetTrainerMetricsHistory:
         for step in range(5):
             trainer._record_dataset_performance("ds1", "CAPTION", float(step))
         assert trainer.dataset_performance["ds1"]["CAPTION"] == [3.0, 4.0]
+
+
+class TestTrainerLifecycleRegressions:
+    def test_train_without_validation_does_not_use_unbound_is_best(
+        self, mock_config, mock_dataset
+    ):
+        from florence_forge.training.trainer import MultiTaskTrainer
+
+        mock_config.load_best_model_at_end = False
+        mock_config.async_checkpoint = False
+        trainer = MultiTaskTrainer(
+            model=SimpleMockModel(),
+            train_dataset=mock_dataset,
+            val_dataset=None,
+            config=mock_config,
+            accelerator=MagicMock(),
+        )
+        trainer.optimizer = MagicMock()  # Skip setup; isolate the epoch lifecycle.
+        trainer.train_dataloader = MagicMock()
+        trainer.training_loop.train_epoch = MagicMock(return_value={"loss": 1.0})
+        trainer.training_loop.global_step = 1
+        trainer.training_loop._moe_adapter = None
+        trainer.training_loop._max_steps_reached = MagicMock(return_value=True)
+        trainer.checkpoint_manager = MagicMock()
+        trainer.async_checkpoint_saver = MagicMock()
+        trainer._init_csv_logger = MagicMock()
+        trainer.csv_writer = None
+
+        summary = trainer.train()
+
+        assert summary["global_steps"] == 1
+        assert trainer.checkpoint_manager.save_checkpoint.call_args.kwargs["is_best"] is False
+        assert trainer.checkpoint_manager.save_checkpoint.call_args.kwargs["global_step"] == 1
+
+    def test_setup_rebinds_model_after_lora_and_prepare(
+        self, mock_config, mock_dataset, monkeypatch
+    ):
+        from florence_forge.training.trainer import MultiTaskTrainer
+
+        mock_config.use_callbacks = False
+        mock_config.enable_gradient_validation = False
+        mock_config.enable_memory_monitoring = False
+        trainer = MultiTaskTrainer(
+            model=SimpleMockModel(),
+            train_dataset=mock_dataset,
+            config=mock_config,
+            accelerator=MagicMock(),
+        )
+        original_model = trainer.model
+        injected_model = SimpleMockModel()
+        wrapped_model = SimpleMockModel()
+        trainer._setup_dataloaders = lambda: setattr(
+            trainer, "train_dataloader", [object()] * 5
+        )
+        trainer._setup_lora = lambda: setattr(trainer, "model", injected_model)
+        trainer.gradient_optimizer = MagicMock()
+        trainer._init_csv_logger = MagicMock()
+
+        def prepare(*objects):
+            if len(objects) == 1:
+                return objects[0]
+            model, optimizer, dataloader = objects
+            return wrapped_model, optimizer, dataloader
+
+        trainer.accelerator.prepare.side_effect = prepare
+        trainer.setup_training()
+
+        assert trainer.model is wrapped_model
+        assert trainer.training_loop.model is wrapped_model
+        assert trainer.checkpoint_manager.model is wrapped_model
+        optimizer_params = {
+            id(param)
+            for group in trainer.optimizer.param_groups
+            for param in group["params"]
+        }
+        assert optimizer_params == {id(param) for param in injected_model.parameters()}
+        assert all(id(param) not in optimizer_params for param in original_model.parameters())
+
+    def test_resume_defers_until_setup_and_restores_next_epoch(
+        self, mock_config, mock_dataset, tmp_path
+    ):
+        from florence_forge.training.trainer import MultiTaskTrainer
+
+        trainer = MultiTaskTrainer(
+            model=SimpleMockModel(),
+            train_dataset=mock_dataset,
+            config=mock_config,
+            accelerator=MagicMock(),
+        )
+        trainer.checkpoint_manager = MagicMock()
+        checkpoint = tmp_path / "checkpoint-epoch-2"
+        trainer.load_checkpoint(checkpoint)
+        assert trainer._resume_checkpoint_path == checkpoint
+        trainer.checkpoint_manager.load_checkpoint.assert_not_called()
+
+        trainer.optimizer = MagicMock()
+        trainer.lr_scheduler = MagicMock()
+        trainer.checkpoint_manager.resume_training_state.return_value = {
+            "epoch": 2,
+            "global_step": 17,
+            "metrics": {"val_loss": 0.25},
+        }
+        trainer._restore_training_state(checkpoint)
+
+        assert trainer.current_epoch == 3
+        assert trainer.global_step == 17
+        assert trainer.training_loop.global_step == 17
+        assert trainer.best_metric == 0.25
+
+    def test_scheduler_uses_optimizer_steps_and_max_steps(
+        self, mock_config, mock_dataset
+    ):
+        from florence_forge.training.trainer import MultiTaskTrainer
+
+        mock_config.num_epochs = 3
+        mock_config.gradient_accumulation_steps = 4
+        mock_config.max_steps = 5
+        trainer = MultiTaskTrainer(
+            model=SimpleMockModel(),
+            train_dataset=mock_dataset,
+            config=mock_config,
+            accelerator=MagicMock(),
+        )
+        trainer.train_dataloader = [object()] * 10
+        trainer.optimizer = MagicMock()
+        with patch("florence_forge.training.trainer.get_scheduler") as get_scheduler:
+            trainer._setup_lr_scheduler()
+
+        assert get_scheduler.call_args.kwargs["num_training_steps"] == 5

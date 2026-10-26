@@ -204,20 +204,10 @@ class OrchestratorResult:
                  "text_input": s.text_input}
                 for s in self.plan.sub_tasks
             ],
-            "steps": [
-                {
-                    "sub_task_index": r.sub_task_index,
-                    "intent": r.intent,
-                    "tool_call": r.tool_call.describe(),
-                    "verified": r.verified,
-                    "attempts": r.attempts,
-                    "issues": r.issues,
-                    "raw_output": r.raw_output,
-                }
-                for r in self.steps
-            ],
+            "steps": [AgenticOrchestrator.step_to_dict(r) for r in self.steps],
             "state": self.state.to_dict(),
             "final_answer": self.final_answer,
+            "transcript": self.transcript,
             "success": self.success,
         }
 
@@ -346,11 +336,17 @@ class AgenticOrchestrator:
         return {
             "sub_task_index": record.sub_task_index,
             "intent": record.intent,
-            "tool_call": record.tool_call.describe(),
+            "tool_call": {
+                "intent": record.tool_call.intent,
+                "task_name": record.tool_call.task_name,
+                "text_input": record.tool_call.text_input,
+            },
             "raw_output": record.raw_output,
+            "parsed": record.parsed,
             "verified": record.verified,
             "attempts": record.attempts,
             "issues": record.issues,
+            "transcript": record.transcript,
         }
 
     def run_stream(
@@ -376,19 +372,38 @@ class AgenticOrchestrator:
         else:
             plan_result = PlanResult(sub_tasks=list(plan))
 
+        state = AgentState()
+        steps: List[StepRecord] = []
+        transcript_parts: List[str] = []
+        if self.config.emit_transcript:
+            transcript_parts.append(
+                wrap_phase("plan", f"Goal: {goal}. {plan_result.rationale}")
+            )
+            transcript_parts.append(
+                wrap_phase(
+                    "summarize_state",
+                    "Decomposed into "
+                    + " -> ".join(st.intent for st in plan_result.sub_tasks),
+                )
+            )
+
         yield {
             "type": "plan",
             "goal": goal,
             "sub_tasks": [
-                {"index": s.index, "intent": s.intent, "goal": s.goal}
+                {
+                    "index": s.index,
+                    "intent": s.intent,
+                    "goal": s.goal,
+                    "text_input": s.text_input,
+                }
                 for s in plan_result.sub_tasks
             ],
             "rationale": plan_result.rationale,
         }
 
-        state = AgentState()
-        steps: List[StepRecord] = []
         start_time = time.monotonic()
+        completed = 0
         for sub in plan_result.sub_tasks:
             if len(steps) >= self.config.max_steps:
                 logger.warning("Reached max_steps=%d, stopping.", self.config.max_steps)
@@ -401,6 +416,17 @@ class AgenticOrchestrator:
                 break
             record = self._execute_sub_task(image, sub, state)
             steps.append(record)
+            if self.config.emit_transcript and record.transcript:
+                transcript_parts.append(record.transcript)
+            completed += 1
+            if (
+                self.config.summarize_every > 0
+                and completed % self.config.summarize_every == 0
+                and self.config.emit_transcript
+            ):
+                transcript_parts.append(
+                    wrap_phase("summarize_state", state.summarize())
+                )
             yield {
                 "type": "step",
                 "step": self.step_to_dict(record),
@@ -409,8 +435,22 @@ class AgenticOrchestrator:
 
         final_answer = self._aggregate(goal, state, steps)
         success = all(r.verified for r in steps) and len(steps) > 0
+        if self.config.emit_transcript:
+            transcript_parts.append(wrap_phase("decide", final_answer))
+            transcript_parts.append(wrap_phase("done", "Task completed."))
+        result = OrchestratorResult(
+            goal=goal,
+            plan=plan_result,
+            steps=steps,
+            state=state,
+            final_answer=final_answer,
+            transcript="".join(transcript_parts),
+            success=success,
+        )
         yield {
             "type": "done",
+            "result": result.to_dict(),
+            # Preserve the original flat fields for existing stream consumers.
             "final_answer": final_answer,
             "state": state.summarize(),
             "state_detail": state.to_dict(),

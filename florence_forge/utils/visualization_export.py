@@ -138,7 +138,7 @@ def draw_caption_to_base64(
         avg_w = font.getlength("a")
     except Exception:
         avg_w = font_size * 0.6
-    wrap_w = int(img.width / avg_w * 1.2) if avg_w > 0 else 60
+    wrap_w = max(1, int(img.width / avg_w * 1.2)) if avg_w > 0 else 60
     wrapped = textwrap.fill(caption, width=wrap_w)
 
     try:

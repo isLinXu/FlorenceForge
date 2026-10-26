@@ -444,7 +444,7 @@ python scripts/performance/performance_optimizer.py --diagnose
 ## ⚠️ 注意事项
 
 ### 环境要求
-- **Python 版本**：3.8+
+- **Python 版本**：3.10+
 - **依赖安装**：`pip install -e .`
 - **GPU 支持**：CUDA 11.0+ (可选)
 - **内存要求**：建议 16GB+ RAM

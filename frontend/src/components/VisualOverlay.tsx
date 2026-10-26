@@ -183,7 +183,7 @@ export function VisualOverlay({ imageSrc, step }: VisualOverlayProps) {
     }
 
     ctx.restore();
-  }, [imageSrc, step, scale, pan, showOverlay, imageLoaded]);
+  }, [step, scale, pan, showOverlay, imageLoaded]);
 
   useEffect(() => {
     let rafId: number;

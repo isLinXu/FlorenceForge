@@ -122,6 +122,7 @@ class MultiTaskTrainer:
         self.current_epoch = 0
         self.global_step = 0
         self.best_metric = float("inf")
+        self._resume_checkpoint_path: Optional[Path] = None
 
     @property
     def output_dir(self) -> Path:
@@ -184,35 +185,24 @@ class MultiTaskTrainer:
         return Accelerator(**accel_kwargs)
 
     def setup_training(self) -> None:
-        logger.info("Setting up training environment...")
+        """Build the training graph in a deterministic lifecycle order.
 
+        Adapters must exist before the optimizer is created, and every component
+        must be rebound after ``accelerator.prepare`` because prepare may return
+        a wrapped model rather than mutating the original object.
+        """
+        if self.optimizer is not None:
+            return
+
+        logger.info("Setting up training environment...")
+        self._setup_dataloaders()
+        self._setup_lora()
+
+        self.gradient_optimizer.model = self.model
         self.gradient_optimizer.enable_gradient_checkpointing()
         self.gradient_optimizer.disable_kv_cache_for_training()
-        self._setup_dataloaders()
         self._setup_optimizer()
         self._setup_lr_scheduler()
-
-        model_config = getattr(self.config, "model_config", {})
-        if isinstance(model_config, dict):
-            lora_config = model_config.get("lora_config")
-        else:
-            lora_config = getattr(model_config, "lora_config", None)
-
-        if self.config.use_lora and not getattr(self.model, "is_peft_model", False):
-            task_types = list(getattr(self.train_dataset, "task_indices", {}).keys())
-            self.lora_manager = LoRAManager(lora_config)
-            self.model_merger = ModelMerger(self.lora_manager)
-            if task_types:
-                first_task = task_types[0]
-                self.model = self.lora_manager.apply_lora_to_model(self.model, first_task)
-                for task_type in task_types[1:]:
-                    self.lora_manager.add_adapter_to_model(self.model, task_type)
-                if hasattr(self.lora_manager, "print_trainable_parameters"):
-                    self.lora_manager.print_trainable_parameters(self.model)
-        elif self.config.use_lora:
-            self.lora_manager = LoRAManager(lora_config)
-            self.model_merger = ModelMerger(self.lora_manager)
-            logger.info("检测到模型已在加载阶段注入 LoRA，复用现有 PEFT 模型")
 
         if getattr(self.config, "use_task_scheduler", False):
             task_types = list(getattr(self.train_dataset, "task_indices", {}).keys())
@@ -225,11 +215,6 @@ class MultiTaskTrainer:
             self.callback_manager = create_default_callbacks(self.config)
             self.training_loop.callback_manager = self.callback_manager
 
-        if getattr(self.config, "enable_gradient_validation", False):
-            self.gradient_validator = GradientValidator(
-                self.model, GradientValidationConfig()
-            )
-
         if getattr(self.config, "enable_memory_monitoring", False):
             self.memory_monitor = MemoryMonitor(MemoryMonitorConfig())
 
@@ -239,8 +224,45 @@ class MultiTaskTrainer:
         if self.val_dataloader is not None:
             self.val_dataloader = self.accelerator.prepare(self.val_dataloader)
         self.lr_scheduler = self.accelerator.prepare(self.lr_scheduler)
+
+        # LoRA and Accelerate may both replace the model object. Never leave the
+        # training loop, checkpoint manager or validators holding a stale model.
+        self.training_loop.model = self.model
+        self.checkpoint_manager.model = self.model
+        self.gradient_optimizer.model = self.model
+        if getattr(self.config, "enable_gradient_validation", False):
+            self.gradient_validator = GradientValidator(
+                self.model, GradientValidationConfig()
+            )
+
+        if self._resume_checkpoint_path is not None:
+            self._restore_training_state(self._resume_checkpoint_path)
+            self._resume_checkpoint_path = None
+
         self._init_csv_logger()
         logger.info("Training environment setup complete")
+
+    def _setup_lora(self) -> None:
+        """Inject adapters before collecting optimizer parameters."""
+        if not self.config.use_lora:
+            return
+
+        lora_config = self.config.model_settings.lora_config
+
+        self.lora_manager = LoRAManager(lora_config)
+        self.model_merger = ModelMerger(self.lora_manager)
+        if getattr(self.model, "is_peft_model", False):
+            logger.info("检测到模型已在加载阶段注入 LoRA，复用现有 PEFT 模型")
+            return
+
+        task_types = list(getattr(self.train_dataset, "task_indices", {}).keys())
+        if task_types:
+            first_task = task_types[0]
+            self.model = self.lora_manager.apply_lora_to_model(self.model, first_task)
+            for task_type in task_types[1:]:
+                self.lora_manager.add_adapter_to_model(self.model, task_type)
+            if hasattr(self.lora_manager, "print_trainable_parameters"):
+                self.lora_manager.print_trainable_parameters(self.model)
 
     def _setup_dataloaders(self) -> None:
         data = self.config.data_settings
@@ -291,7 +313,16 @@ class MultiTaskTrainer:
         )
 
     def _setup_lr_scheduler(self) -> None:
-        num_training_steps = len(self.train_dataloader) * self.config.num_epochs
+        # Schedulers advance once per optimizer update, not once per micro-batch.
+        batches_per_epoch = len(self.train_dataloader)
+        accumulation = max(1, self.config.gradient_accumulation_steps)
+        updates_per_epoch = (
+            batches_per_epoch + accumulation - 1
+        ) // accumulation
+        num_training_steps = updates_per_epoch * self.config.num_epochs
+        if self.config.max_steps is not None:
+            num_training_steps = min(num_training_steps, self.config.max_steps)
+        num_training_steps = max(1, num_training_steps)
         num_warmup_steps = int(num_training_steps * self.config.warmup_ratio)
         self.lr_scheduler = get_scheduler(
             name=self.config.lr_scheduler_type,
@@ -330,7 +361,7 @@ class MultiTaskTrainer:
             self.callback_manager.on_train_begin()
 
         try:
-            for epoch in range(self.config.num_epochs):
+            for epoch in range(self.current_epoch, self.config.num_epochs):
                 self.current_epoch = epoch
                 train_metrics = self.training_loop.train_epoch(
                     train_dataloader=self.train_dataloader,
@@ -372,18 +403,23 @@ class MultiTaskTrainer:
                         train_metrics["moe_routing_summary"] = routing_summary
                     except Exception as exc:
                         logger.warning("MoE 路由统计收集失败: %s", exc)
+
+                is_best = False
                 if val_metrics and "val_loss" in val_metrics:
                     is_best = val_metrics["val_loss"] < self.best_metric
                     if is_best:
                         self.best_metric = val_metrics["val_loss"]
 
+                self.global_step = self.training_loop.global_step
                 self.checkpoint_manager.save_checkpoint(
                     epoch=epoch,
                     optimizer=self.optimizer,
                     lr_scheduler=self.lr_scheduler,
                     metrics={**train_metrics, **(val_metrics or {})},
                     is_best=is_best,
+                    async_save=self.config.async_checkpoint,
                     lora_manager=self.lora_manager,
+                    global_step=self.training_loop.global_step,
                 )
 
                 if val_metrics and self.config.early_stopping_patience > 0:
@@ -400,6 +436,9 @@ class MultiTaskTrainer:
         finally:
             if self.callback_manager:
                 self.callback_manager.on_train_end()
+            # The best marker is written by the save worker; wait before looking
+            # it up or restoring the best checkpoint.
+            self.checkpoint_manager._wait_for_pending_save()
             self._maybe_restore_best_model()
             self.checkpoint_manager.save_final_model(
                 merge_lora=self.config.use_lora,
@@ -470,7 +509,9 @@ class MultiTaskTrainer:
             ),
         }
         try:
-            summary["final_learning_rate"] = self.training_loop._get_current_lr()
+            summary["final_learning_rate"] = self.training_loop._get_current_lr(
+                self.lr_scheduler
+            )
         except Exception:
             summary["final_learning_rate"] = None
         summary["use_lora"] = getattr(self.config, "use_lora", False)
@@ -499,12 +540,35 @@ class MultiTaskTrainer:
         self.checkpoint_manager.cleanup()
 
     def load_checkpoint(self, checkpoint_path: Union[str, Path]) -> None:
-        metadata = self.checkpoint_manager.load_checkpoint(
+        """Resume after model, optimizer and scheduler initialization.
+
+        CLI calls this before ``train()``. Deferring the restore until the end of
+        ``setup_training()`` prevents a freshly created optimizer from
+        overwriting the state that was just loaded.
+        """
+        path = Path(checkpoint_path)
+        if self.optimizer is None:
+            self._resume_checkpoint_path = path
+            return
+        self._restore_training_state(path)
+
+    def _restore_training_state(self, checkpoint_path: Path) -> None:
+        metadata = self.checkpoint_manager.resume_training_state(
             checkpoint_path=checkpoint_path,
             optimizer=self.optimizer,
             lr_scheduler=self.lr_scheduler,
+            training_loop=self.training_loop,
+            lora_manager=self.lora_manager,
         )
-        self.current_epoch = metadata.get("epoch", 0)
+        # Checkpoints are written after an epoch completes, so resume at the
+        # following epoch rather than repeating the saved one.
+        self.current_epoch = int(metadata.get("epoch", -1)) + 1
+        self.global_step = int(metadata.get("global_step", 0))
+        self.training_loop.global_step = self.global_step
+        metrics = metadata.get("metrics", {})
+        if "val_loss" in metrics:
+            self.best_metric = float(metrics["val_loss"])
+            self.training_loop.best_metric = self.best_metric
 
     def save_merged_model(self, output_dir: Union[str, Path]) -> None:
         if self.model_merger is None:

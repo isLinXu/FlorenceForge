@@ -1,5 +1,7 @@
 # v1 / v2 训练栈迁移时间线
 
+> **历史记录**：本文记录已经完成的 v1 → v2 迁移过程，不描述当前 API。当前版本已收敛为单一模块化 `MultiTaskTrainer`，请使用 `from florence_forge.training import MultiTaskTrainer`；`MultiTaskTrainerV1`、`MultiTaskTrainerV2`、`trainer_refactored.py` 和 CLI `--trainer-version` 均已移除。下文版本号与“当前”表述仅在其历史时间节点内有效。
+>
 > 状态基准：2026-06-01 工作树源码核验（见 `docs/Deep_Analysis_2026-05-30_Verified.md` 与同日增量核验报告）。
 > 本文件给出 v1 → v2 训练栈的**正式弃用与迁移计划**，回应增量核验报告 P0/P1 项。
 

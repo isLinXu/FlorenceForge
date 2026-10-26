@@ -647,5 +647,33 @@ class TestOrchestratorTimeout:
         assert 0 < types.count("step") < planned
 
 
+class TestAgenticApiSerializationContract:
+    def test_sync_and_stream_results_share_the_frontend_schema(self):
+        from florence_forge.agentic import AgenticOrchestrator, OrchestratorConfig
+
+        class Backend:
+            def predict_task(self, images, task_name, text_input=None, **kwargs):
+                return "a photo"
+
+        orchestrator = AgenticOrchestrator(
+            Backend(), OrchestratorConfig(emit_transcript=True)
+        )
+        sync_result = orchestrator.run(image=object(), goal="describe the scene").to_dict()
+        stream_events = list(
+            orchestrator.run_stream(image=object(), goal="describe the scene")
+        )
+        stream_result = stream_events[-1]["result"]
+
+        for result in (sync_result, stream_result):
+            assert isinstance(result["plan"], list)
+            assert isinstance(result["transcript"], str)
+            assert result["steps"]
+            step = result["steps"][0]
+            assert set(step["tool_call"]) == {"intent", "task_name", "text_input"}
+            assert "parsed" in step
+            assert "transcript" in step
+            assert isinstance(result["state"], dict)
+
+
 if __name__ == "__main__":
     pytest.main([__file__, "-v"])

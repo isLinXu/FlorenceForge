@@ -1,9 +1,7 @@
 /**
- * Agentic 类型定义
- * 与后端 FastAPI Python 数据结构严格对齐
+ * Agentic HTTP types.
+ * Keep aligned with florence_forge/deployment/agentic_api.py response models.
  */
-
-// ── 核心数据结构 ─────────────────────────────────────
 
 export interface ToolCall {
   intent: string;
@@ -21,7 +19,7 @@ export interface StepRecord {
   issues: string[];
   attempts: number;
   transcript: string;
-  visualization?: string;
+  visualization?: string | null;
 }
 
 export interface AgentState {
@@ -34,18 +32,15 @@ export interface AgentState {
 }
 
 export interface PlanStep {
+  index: number;
+  goal: string;
   intent: string;
-  tool: string;
-  description?: string;
-}
-
-export interface PlanResult {
-  steps: PlanStep[];
+  text_input?: string | null;
 }
 
 export interface OrchestratorResult {
   goal: string;
-  plan: PlanResult;
+  plan: PlanStep[];
   steps: StepRecord[];
   state: AgentState;
   final_answer: string;
@@ -53,19 +48,20 @@ export interface OrchestratorResult {
   success: boolean;
 }
 
-// ── 工具列表 ──────────────────────────────────────────
-
 export interface ToolInfo {
-  name: string;
+  intent: string;
+  task_name: string;
+  needs_text_input: boolean;
+  output_kind: string;
   description: string;
-  parameters?: Record<string, unknown>;
+  keywords: string[];
+  prompt: string;
 }
 
 export interface ToolsResponse {
   tools: ToolInfo[];
+  count: number;
 }
-
-// ── SSE 流式事件 ──────────────────────────────────────
 
 export type SseEventType = 'plan' | 'step' | 'done' | 'error';
 
@@ -75,15 +71,19 @@ export interface SseEvent<T = unknown> {
 }
 
 export interface PlanEventPayload {
-  steps: PlanStep[];
+  type?: 'plan';
+  goal: string;
+  sub_tasks: PlanStep[];
+  rationale: string;
 }
 
 export interface StepEventPayload {
-  sub_task_index: number;
+  type?: 'step';
   step: StepRecord;
 }
 
 export interface DoneEventPayload {
+  type?: 'done';
   result: OrchestratorResult;
 }
 
@@ -92,11 +92,11 @@ export interface ErrorEventPayload {
   code?: string;
 }
 
-// ── 请求参数 ──────────────────────────────────────────
-
 export interface RunAgentRequest {
   image: File;
   goal: string;
   max_steps?: number;
   max_retries?: number;
+  emit_transcript?: boolean;
+  max_total_seconds?: number;
 }

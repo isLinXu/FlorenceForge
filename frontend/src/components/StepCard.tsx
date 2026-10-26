@@ -187,7 +187,7 @@ export function StepCard({ step, visualization }: StepCardProps) {
                 </span>
                 <div className="relative rounded-xl border border-warm-200 overflow-hidden bg-warm-50">
                   <img
-                    src={visualization ?? step.visualization}
+                    src={visualization ?? step.visualization ?? undefined}
                     alt="Step visualization"
                     className="w-full max-h-80 object-contain"
                   />

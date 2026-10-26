@@ -1,6 +1,6 @@
 # 🎨 FlorenceForge
 
-[![Python](https://img.shields.io/badge/Python-3.8%2B-blue)](https://www.python.org/)
+[![Python](https://img.shields.io/badge/Python-3.10%2B-blue)](https://www.python.org/)
 [![PyTorch](https://img.shields.io/badge/PyTorch-2.0%2B-red)](https://pytorch.org/)
 [![License](https://img.shields.io/badge/License-MIT-green)](LICENSE)
 [![Documentation](https://img.shields.io/badge/docs-latest-brightgreen)](docs/)
@@ -41,7 +41,7 @@
 
 ### 环境要求
 
-- Python 3.8+
+- Python 3.10+
 - PyTorch 2.0+
 - CUDA 11.8+ (可选，支持 CPU 训练)
 
@@ -306,11 +306,9 @@ florence_forge/
 │       ├── text_augmentation.py      # 文本增强
 │       └── bbox_augmentation.py      # 边界框增强
 ├── 📁 training/                      # 训练模块
-│   ├── trainer.py                    # v1 多任务训练器（god class，默认导出）
-│   ├── trainer_refactored.py         # v2 训练器（模块化，推荐新项目使用）
-│   ├── training_loop.py              # v2 训练/验证循环
-│   ├── checkpoint_manager.py         # v2 检查点管理（原子写）
-│   ├── checkpoint.py                 # v1 检查点工具
+│   ├── trainer.py                    # 模块化多任务训练器
+│   ├── training_loop.py              # 训练/验证循环
+│   ├── checkpoint_manager.py         # 检查点管理（原子写与异步快照）
 │   ├── scheduler.py                  # 任务调度器（TaskScheduler）
 │   ├── lora_manager.py               # LoRA 适配器管理
 │   ├── visualizer.py                 # 训练可视化
@@ -555,7 +553,7 @@ git clone https://github.com/florenceforge/florence-forge.git
 cd florence-forge
 
 # 创建开发环境
-conda create -n florenceforge python=3.9
+conda create -n florenceforge python=3.10
 conda activate florenceforge
 
 # 安装开发依赖

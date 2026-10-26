@@ -7,7 +7,21 @@
 
 ## [Unreleased]
 
-- （尚无内容）
+### Fixed
+- 修正 LoRA、优化器、调度器与 Accelerate 的初始化顺序及包装后模型引用；恢复训练时同步恢复优化器、调度器、epoch 和 global step。
+- 异步 checkpoint 改为在训练线程创建 CPU 快照，避免后台序列化读取实时变化的训练状态。
+- 多任务训练与验证损失按实际样本数加权；无验证集训练可正常保存非最佳 checkpoint。
+- 统一 Agentic 同步响应、命名 SSE 事件和前端类型；补齐 transcript、结构化工具调用与完整 done result。
+- 前端流式请求支持取消、重试、分片/CRLF/多行 data 解析，并正确处理连接失败和异常关闭。
+- Agentic API 增加模型调用并发限制、上传大小限制、输入校验和线程池卸载，避免阻塞事件循环。
+
+### Added
+- 新增 Agentic 前后端契约、训练生命周期与前端 SSE 解析回归测试。
+- 新增前端 GitHub Actions 门禁，执行依赖安装、lint、测试和生产构建。
+
+### Changed
+- Python 最低版本统一为 3.10；显式声明 `python-multipart` 与测试用 `httpx` 依赖。
+- 前端构建与测试工具升级至 Vite 6、Vitest 5 和 typescript-eslint 8。
 
 ---
 
