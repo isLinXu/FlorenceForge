@@ -1,0 +1,64 @@
+{
+  "traffic": {
+    "valid_images": 128,
+    "valid_negative_images": 64,
+    "invalid": {},
+    "prediction_sha256": {
+      "base": "9a373f501e405a405c0ac31307af8117697884a60386a7853154dff691973e5b",
+      "adapter": "5c3e7c39359215d4c1f9c2ad23120ecc8c94c95938311d16f0f8b6edf15d47d2"
+    },
+    "scores": {
+      "base": {
+        "precision": 0.1171875,
+        "recall": 0.058823529411764705,
+        "f1": 0.0783289817232376,
+        "true_positives": 15,
+        "false_positives": 113,
+        "false_negatives": 240,
+        "mAP": 0.012587412587412588,
+        "negative_images_with_false_alarms": 64
+      },
+      "adapter": {
+        "precision": 0.6767676767676768,
+        "recall": 0.2627450980392157,
+        "f1": 0.3785310734463277,
+        "true_positives": 67,
+        "false_positives": 32,
+        "false_negatives": 188,
+        "mAP": 0.21539918414918413,
+        "negative_images_with_false_alarms": 1
+      }
+    }
+  },
+  "cup": {
+    "valid_images": 128,
+    "valid_negative_images": 64,
+    "invalid": {},
+    "prediction_sha256": {
+      "base": "fca2ddd1935e5c2a675d6c198726e33d5c55939b7f1f1165ea0a427722cf0964",
+      "adapter": "8ee87576da7c50d2a9e983f4c1b123daef43cc9f731a369404c21ed91a2bd254"
+    },
+    "scores": {
+      "base": {
+        "precision": 0.1953125,
+        "recall": 0.1524390243902439,
+        "f1": 0.17123287671232876,
+        "true_positives": 25,
+        "false_positives": 103,
+        "false_negatives": 139,
+        "mAP": 0.051367331855136734,
+        "negative_images_with_false_alarms": 64
+      },
+      "adapter": {
+        "precision": 0.5833333333333334,
+        "recall": 0.042682926829268296,
+        "f1": 0.07954545454545454,
+        "true_positives": 7,
+        "false_positives": 5,
+        "false_negatives": 157,
+        "mAP": 0.09090909090909091,
+        "negative_images_with_false_alarms": 1
+      }
+    }
+  }
+}

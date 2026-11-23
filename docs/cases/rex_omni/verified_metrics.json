@@ -1,0 +1,68 @@
+{
+  "traffic": {
+    "valid_images": 127,
+    "invalid": {
+      "adapter": 1
+    },
+    "prediction_sha256": {
+      "base": "a688997d8c5299c2b567666895f4fb164a731bfbbb44a79d5f29b9be4da82442",
+      "adapter": "f734ff89147bbda2f2963118929ebac7733a9f466411543de9ca85c15a4f2a59"
+    },
+    "cohort_sha256": "aca138d738607e0aa4c468edf927725ad3a054ba2430c4c5abc4fa3f3c3376a4",
+    "scores": {
+      "base": {
+        "precision": 0.5570776255707762,
+        "recall": 0.4899598393574297,
+        "f1": 0.5213675213675214,
+        "true_positives": 122,
+        "false_positives": 97,
+        "false_negatives": 127,
+        "mAP": 0.2676599027203298,
+        "negative_images_with_false_alarms": 18
+      },
+      "adapter": {
+        "precision": 0.5869565217391305,
+        "recall": 0.43373493975903615,
+        "f1": 0.49884526558891457,
+        "true_positives": 108,
+        "false_positives": 76,
+        "false_negatives": 141,
+        "mAP": 0.3050993124522537,
+        "negative_images_with_false_alarms": 2
+      }
+    }
+  },
+  "cup": {
+    "valid_images": 127,
+    "invalid": {
+      "adapter": 1
+    },
+    "prediction_sha256": {
+      "base": "e984e3bceefe9912cc700f075576111d91360b8f675b4cc3d5d08db2af675515",
+      "adapter": "1505f57a541fef7852836612712f2957d3cde8da950ab7ae062dd8528c0357b6"
+    },
+    "cohort_sha256": "624f4f939897d14dee5138e039c098bc5358f70846499453b86a6d084ddd2c90",
+    "scores": {
+      "base": {
+        "precision": 0.5255102040816326,
+        "recall": 0.6358024691358025,
+        "f1": 0.5754189944134078,
+        "true_positives": 103,
+        "false_positives": 93,
+        "false_negatives": 59,
+        "mAP": 0.3808164808164808,
+        "negative_images_with_false_alarms": 30
+      },
+      "adapter": {
+        "precision": 0.7155172413793104,
+        "recall": 0.5123456790123457,
+        "f1": 0.5971223021582733,
+        "true_positives": 83,
+        "false_positives": 33,
+        "false_negatives": 79,
+        "mAP": 0.42738700077278485,
+        "negative_images_with_false_alarms": 2
+      }
+    }
+  }
+}

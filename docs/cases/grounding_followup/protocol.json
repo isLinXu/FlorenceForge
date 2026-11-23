@@ -1,0 +1,23 @@
+{
+  "tasks": {
+    "traffic": {
+      "context": "car",
+      "target": "traffic light"
+    },
+    "cup": {
+      "context": "dining table",
+      "target": "cup"
+    }
+  },
+  "seeds": [
+    314159,
+    271828,
+    161803
+  ],
+  "sampling_seed": 120731,
+  "train": "Per task 96 positives and 96 negatives. Traffic positive-only replaces the 96 negatives with 96 other distinct positives. Traffic shares 96 core positives and uses the original balanced training cohort.",
+  "holdout": "64 positive and 64 negative fresh val2017 images per task. Exclusive IDs and byte hashes across both cohorts and original evaluation set. Train once per recipe/seed, no tuning.",
+  "training": "Florence-2-base-ft; q_proj/v_proj LoRA r8 alpha16; 192 images; batch 4; 1 epoch/48 updates; AdamW 2e-4; BF16; greedy 128 tokens.",
+  "comparisons": "All three seeds: balanced traffic vs positive-only traffic and base; balanced cup vs base. First listed seed only: apply the other task's balanced adapter with the requested task prompt.",
+  "gate": "Candidate F1 greater, recall greater or equal, and negative images with at least one false alarm no greater, all vs comparator. Report image-paired stratified 95% bootstrap interval for F1 change; gate does not depend on interval."
+}

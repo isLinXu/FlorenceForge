@@ -1,0 +1,12 @@
+{
+  "kind": "Exploratory follow-up motivated by the first traffic-to-cup transfer result. Reuses the primary holdouts. No independent confirmatory sample.",
+  "sampling_seed": 80317,
+  "selection": "Sort each task's original balanced training rows by id, separate by presence of target, shuffle each stratum with sampling_seed and take 48. Fixed across the three training seeds. Mix both tasks with their own queries in one 192-image training run.",
+  "seeds": [
+    314159,
+    271828,
+    161803
+  ],
+  "budget": "Per seed joint trains one adapter in 48 steps on 96 images per task. Separate specialists train two adapters in 96 total steps on 192 images per task.",
+  "decision": "Assess the existing F1/recall/negative-alarm gate on each task against base. To support replacing the two specialists, require joint F1, recall and negative alarms each to be no worse than its matched specialist on both tasks for that seed. Report all seeds."
+}

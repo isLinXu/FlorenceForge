@@ -1,0 +1,10 @@
+{
+  "cohorts": "Use the two frozen 128-image holdouts in ../grounding_followup. Each is 64 positive/64 negative. Never use holdout targets for training or decoding.",
+  "models": {
+    "paligemma": "google/paligemma-3b-mix-224",
+    "youtuvl": "tencent/Youtu-VL-4B-Instruct"
+  },
+  "generation": "Greedy, 128 new tokens, BF16, CUDA. Only continuations are decoded. Youtu-VL uses its image chat template, one image at a time. PaliGemma uses its native detect prefix.",
+  "finetune": "One seed 314159. Same 192 images used for the preceding Florence joint LoRA. One pass, microbatch one, four images accumulated per step, 48 AdamW steps, lr=0.0002, weight_decay=0.01, clip norm 1. LoRA rank 8, alpha 16, dropout 0. Language attention query and value projections for PaliGemma, and the query/key-value B projections for Youtu-VL's MLA. Final checkpoint reloaded, with no checkpoint or learning-rate search.",
+  "evaluation": "Use native box formats, project 0–999 reference coordinate space, label-aware IoU >= 0.5 one-to-one. Count any FP on a negative image as one alarm. Compare each base to archived Florence base, each joint adapter to its own base. Selection requires F1 strictly higher, recall no lower and negative alarm image count no larger. 10000 paired bootstrap resamples, stratified by target presence."
+}

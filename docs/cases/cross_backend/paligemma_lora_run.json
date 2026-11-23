@@ -1,0 +1,14 @@
+{
+  "model": "paligemma",
+  "prompts": {
+    "traffic": "detect traffic light",
+    "cup": "detect cup"
+  },
+  "torch": "2.5.1+cu124",
+  "transformers": "4.49.0",
+  "gpu": "NVIDIA GeForce RTX 4090 D",
+  "max_new_tokens": 128,
+  "batch_size": 4,
+  "model_class": "PeftModelForCausalLM",
+  "params": 2924388080
+}

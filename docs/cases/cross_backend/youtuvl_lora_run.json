@@ -1,0 +1,14 @@
+{
+  "model": "youtuvl",
+  "prompts": {
+    "traffic": "Detect all instances of traffic light in the provided image. Provide their bounding boxes. If none are present, return an empty result.",
+    "cup": "Detect all instances of cup in the provided image. Provide their bounding boxes. If none are present, return an empty result."
+  },
+  "torch": "2.5.1+cu124",
+  "transformers": "4.57.1",
+  "gpu": "NVIDIA GeForce RTX 4090 D",
+  "max_new_tokens": 128,
+  "batch_size": 1,
+  "model_class": "PeftModelForCausalLM",
+  "params": 5345793904
+}

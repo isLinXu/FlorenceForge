@@ -1,0 +1,108 @@
+{
+  "model": "microsoft/Florence-2-base-ft",
+  "modelscope_revision": "ca3027a3bc0811d622d93a0811fc2ef85cfc9ddf",
+  "model_files_sha256": {
+    "config.json": "c666d0fe0172d46e115e8fba6cd93cd83714575b33a73005cab8d24ce2a3aa8f",
+    "configuration_florence2.py": "653bafddc9651eaff1583a16db4a2bb27d33ec7d541dfab7201aaa4ecaa1cfbf",
+    "model.safetensors": "58757d657ff44051314c8030b68e04cb1bb618ca9a4885418f111f6fb708185a",
+    "modeling_florence2.py": "5bb7aa72c6ba62e96e1bbae6bc1aaf7b4e8e28cdfc62e670de3d5b67eeab1fdf",
+    "preprocessor_config.json": "2f5921bbc53c7cc04251e1027b45b1cec726276be6db23d1bb40641bfbe2cf29",
+    "processing_florence2.py": "4bd7158536cbf1c7891fc8efd94437d79fd09f07f539c7398fab8a885d7d8bca",
+    "tokenizer.json": "847bbeab6174d66a88898f729d52fa8d355fafe1bea101cf960dd404581df70e",
+    "tokenizer_config.json": "79ffcf43af8ebda99d165f61d243180da2e2639952e41e71e11611c18770489c",
+    "vocab.json": "394fdc63c71aabe0a9b97117f5d62fb5fcc4d59b2b3ea929a3929e6a53217b3c"
+  },
+  "annotations_sha256": {
+    "instances_train2017.json": "610fce4944abdeb15354cc765333805529359d12d88f2f711393ca586901d01d",
+    "instances_val2017.json": "e8c7f7908f1d7278341fae127d0da654f102f11bd7b21d8aeefa635b8c810b6f"
+  },
+  "python": "3.12.3",
+  "cuda": "12.4",
+  "gpu": "NVIDIA GeForce RTX 4090 D",
+  "torch_build": "2.5.1+cu124",
+  "packages": {
+    "torch": "2.5.1",
+    "torchvision": "0.20.1+cu124",
+    "transformers": "4.49.0",
+    "peft": "0.14.0",
+    "timm": "1.0.15",
+    "einops": "0.8.1",
+    "pydantic": "2.13.5",
+    "accelerate": "1.15.0",
+    "Pillow": "12.3.0",
+    "numpy": "2.5.2",
+    "safetensors": "0.8.0",
+    "tokenizers": "0.21.4",
+    "huggingface-hub": "0.36.2",
+    "PyYAML": "6.0.3",
+    "tqdm": "4.70.0"
+  },
+  "fixed_adapter_prediction_sha256": "6950c25940162bb4fa1e6ab0be35bad163a9a8135d39e8319d083e5c9bf4a919",
+  "independent_retrain": {
+    "adapter_sha256": "88ac7f13a631a892e23207e10d4d1845c38c749241eb1bba253f3482b0bcfcc3",
+    "report": {
+      "cohort_sha256": "1ac5ff01a1108494c0dc5e90528b5aac5a7874e45d78a7ae4a55ab49fd0bd247",
+      "prediction_sha256": {
+        "baseline": "abef945a3a874c301e7c6e00b1673947fa0371612f6a76a85215ac48c77de3b6",
+        "candidate": "be78f230671e845ca7876694b5f02ad6e7a5670e0a93f3de8a2e0a851e8f6aa2"
+      },
+      "dev": {
+        "baseline": {
+          "precision": 0.43333333333333335,
+          "recall": 0.2708333333333333,
+          "f1": 0.3333333333333333,
+          "true_positives": 13,
+          "false_positives": 17,
+          "false_negatives": 35,
+          "mAP": 0.12257053291536052,
+          "images": 24,
+          "negative_images": 12,
+          "negative_images_with_false_alarms": 12
+        },
+        "candidate": {
+          "precision": 0.75,
+          "recall": 0.375,
+          "f1": 0.5,
+          "true_positives": 18,
+          "false_positives": 6,
+          "false_negatives": 30,
+          "mAP": 0.27797202797202797,
+          "images": 24,
+          "negative_images": 12,
+          "negative_images_with_false_alarms": 2
+        }
+      },
+      "holdout": {
+        "baseline": {
+          "precision": 0.3783783783783784,
+          "recall": 0.3010752688172043,
+          "f1": 0.33532934131736525,
+          "true_positives": 28,
+          "false_positives": 46,
+          "false_negatives": 65,
+          "mAP": 0.14351994521486047,
+          "images": 64,
+          "negative_images": 32,
+          "negative_images_with_false_alarms": 32
+        },
+        "candidate": {
+          "precision": 0.7692307692307693,
+          "recall": 0.43010752688172044,
+          "f1": 0.5517241379310345,
+          "true_positives": 40,
+          "false_positives": 12,
+          "false_negatives": 53,
+          "mAP": 0.37611408199643487,
+          "images": 64,
+          "negative_images": 32,
+          "negative_images_with_false_alarms": 3
+        }
+      },
+      "select_candidate": true,
+      "paired_f1_delta_95pct_interval": [
+        0.13131155303030298,
+        0.3166619859743428
+      ]
+    }
+  }
+}

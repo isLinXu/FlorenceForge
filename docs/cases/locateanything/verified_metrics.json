@@ -1,0 +1,64 @@
+{
+  "traffic": {
+    "valid_images": 128,
+    "invalid": {},
+    "prediction_sha256": {
+      "base": "91f96ebe36ebfb213f0fef10a7e83f3a0c4ff62ccf6fd633548f4b6f04d6431e",
+      "adapter": "5fb16188618ec18784d4ff0b052b79678c136ef3eef2a21ec314cb741fd87a57"
+    },
+    "cohort_sha256": "aca138d738607e0aa4c468edf927725ad3a054ba2430c4c5abc4fa3f3c3376a4",
+    "scores": {
+      "base": {
+        "precision": 0.7006802721088435,
+        "recall": 0.403921568627451,
+        "f1": 0.5124378109452736,
+        "true_positives": 103,
+        "false_positives": 44,
+        "false_negatives": 152,
+        "mAP": 0.36121754299892905,
+        "negative_images_with_false_alarms": 1
+      },
+      "adapter": {
+        "precision": 0.7006802721088435,
+        "recall": 0.403921568627451,
+        "f1": 0.5124378109452736,
+        "true_positives": 103,
+        "false_positives": 44,
+        "false_negatives": 152,
+        "mAP": 0.3621846609873236,
+        "negative_images_with_false_alarms": 1
+      }
+    }
+  },
+  "cup": {
+    "valid_images": 128,
+    "invalid": {},
+    "prediction_sha256": {
+      "base": "a2116dba82e76a5645a879048aa5f3c6eaafcb63957909afcfc498d9c9846b58",
+      "adapter": "fc1a326260afdf79f0cbb93a043e9c24018c49e9bfca8373ec2f9347c8e26b8e"
+    },
+    "cohort_sha256": "624f4f939897d14dee5138e039c098bc5358f70846499453b86a6d084ddd2c90",
+    "scores": {
+      "base": {
+        "precision": 0.5838509316770186,
+        "recall": 0.573170731707317,
+        "f1": 0.5784615384615385,
+        "true_positives": 94,
+        "false_positives": 67,
+        "false_negatives": 70,
+        "mAP": 0.3479335061477695,
+        "negative_images_with_false_alarms": 9
+      },
+      "adapter": {
+        "precision": 0.58125,
+        "recall": 0.5670731707317073,
+        "f1": 0.5740740740740741,
+        "true_positives": 93,
+        "false_positives": 67,
+        "false_negatives": 71,
+        "mAP": 0.34212406863639017,
+        "negative_images_with_false_alarms": 10
+      }
+    }
+  }
+}
