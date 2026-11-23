@@ -233,12 +233,19 @@ class BaseVLMBackend(ABC, nn.Module):
     def _load_with_cpu_fallback(self, load_fn, model_name: str, model_kwargs: Dict[str, Any]) -> None:
         """尝试按目标设备加载，失败时回退到 CPU。"""
         try:
-            model = load_fn(model_name, **model_kwargs)
-            self._model = model
+            try:
+                model = load_fn(model_name, **model_kwargs)
+            except ValueError as exc:
+                if model_kwargs.get("device_map") != "auto" or "_no_split_modules" not in str(exc):
+                    raise
+                # Some HF architectures can run on a GPU but cannot be automatically sharded.
+                logger.info("模型不支持自动分片，尝试加载到指定设备")
+                model_kwargs = {**model_kwargs, "device_map": None}
+                model = load_fn(model_name, **model_kwargs)
             target_device = self._get_optimal_device()
             if model_kwargs.get("device_map") is None and hasattr(model, "to"):
                 model = model.to(target_device)
-                self._model = model
+            self._model = model
             self._device = target_device
             self._dtype = model_kwargs.get("torch_dtype", torch.float32)
         except Exception as exc:

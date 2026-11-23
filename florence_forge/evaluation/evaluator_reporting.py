@@ -4,10 +4,15 @@ from __future__ import annotations
 
 import json
 import logging
+from collections import defaultdict
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Union
 
+from .metric_comparison import compare_metrics, finite_number
+
 logger = logging.getLogger(__name__)
+
+_DETECTION_COUNTS = ("true_positives", "false_positives", "false_negatives")
 
 
 def iter_result_items(
@@ -120,26 +125,93 @@ def save_evaluation_results(
 
 
 def compute_overall_metrics(task_metrics: Dict[str, Dict]) -> Dict[str, float]:
-    """Compute weighted averages across task-level metric dicts."""
-    overall_metrics: Dict[str, float] = {}
-    all_metric_names: set[str] = set()
-    for task_data in task_metrics.values():
-        all_metric_names.update(task_data["metrics"].keys())
+    """Weight task scores by sample count and pool detection decisions separately."""
+    weighted = defaultdict(float)
+    support = defaultdict(int)
+    counts = defaultdict(int)
+    for data in task_metrics.values():
+        n = data["sample_count"]
+        metrics = data["metrics"]
+        if n <= 0:
+            continue
+        for name, value in metrics.items():
+            if finite_number(value):
+                weighted[name] += float(value) * n
+                support[name] += n
+        if all(finite_number(metrics.get(key)) for key in _DETECTION_COUNTS):
+            for key in _DETECTION_COUNTS:
+                counts[key] += int(metrics[key])
 
-    total_samples = sum(task_data["sample_count"] for task_data in task_metrics.values())
-    for metric_name in all_metric_names:
-        weighted_sum = 0.0
-        valid_tasks = 0
-        for _task_type, task_data in task_metrics.items():
-            if metric_name in task_data["metrics"]:
-                metric_value = task_data["metrics"][metric_name]
-                sample_count = task_data["sample_count"]
-                if isinstance(metric_value, (int, float)):
-                    weighted_sum += metric_value * (sample_count / total_samples)
-                    valid_tasks += 1
-        if valid_tasks > 0:
-            overall_metrics[f"avg_{metric_name}"] = weighted_sum
+    overall = {f"avg_{name}": value / support[name] for name, value in weighted.items()}
+    if counts:
+        tp, fp, fn = (counts[key] for key in _DETECTION_COUNTS)
+        overall.update({f"total_{name}": value for name, value in counts.items()})
+        overall.update(
+            micro_precision=tp / (tp + fp) if tp + fp else 0.0,
+            micro_recall=tp / (tp + fn) if tp + fn else 0.0,
+            micro_f1=2 * tp / (2 * tp + fp + fn) if 2 * tp + fp + fn else 0.0,
+        )
+    overall["num_tasks"] = len(task_metrics)
+    overall["total_samples"] = sum(
+        data["sample_count"] for data in task_metrics.values()
+    )
+    return overall
 
-    overall_metrics["num_tasks"] = len(task_metrics)
-    overall_metrics["total_samples"] = total_samples
-    return overall_metrics
+
+def _metric_support(name, tasks):
+    """Return the task/sample counts contributing to one standard overall metric."""
+    if name.startswith("avg_"):
+        required = (name[4:],)
+    elif name in {
+        "micro_precision",
+        "micro_recall",
+        "micro_f1",
+        *(f"total_{key}" for key in _DETECTION_COUNTS),
+    }:
+        required = _DETECTION_COUNTS
+    else:
+        return None
+    return {
+        task: data["sample_count"]
+        for task, data in tasks.items()
+        if data.get("sample_count", 0) > 0
+        and all(finite_number(data["metrics"].get(key)) for key in required)
+    }
+
+
+def compare_evaluation_reports(current, baseline):
+    """Compare overall and per-task metrics on matching known support."""
+    current_info = current.get("evaluation_info", {})
+    baseline_info = baseline.get("evaluation_info", {})
+    if (
+        current_info.get("cohort_sha256")
+        and baseline_info.get("cohort_sha256")
+        and current_info["cohort_sha256"] != baseline_info["cohort_sha256"]
+    ):
+        raise ValueError("两次评估的样本或图片内容不同，无法对比")
+
+    changes = compare_metrics(
+        current.get("overall_metrics", {}), baseline.get("overall_metrics", {})
+    )
+    current_tasks = current.get("task_metrics", {})
+    baseline_tasks = baseline.get("task_metrics", {})
+    excluded = {}
+    if "task_metrics" in current and "task_metrics" in baseline:
+        for name in list(changes):
+            new = _metric_support(name, current_tasks)
+            old = _metric_support(name, baseline_tasks)
+            if new != old:
+                excluded[name] = {"current": new, "baseline": old}
+                del changes[name]
+    task_changes = {}
+    for task, data in current_tasks.items():
+        previous = baseline_tasks.get(task)
+        if previous is not None and data.get("sample_count") == previous.get(
+            "sample_count"
+        ):
+            task_changes[task] = compare_metrics(data["metrics"], previous["metrics"])
+    return {
+        "overall_changes": changes,
+        "task_comparisons": task_changes,
+        "incomparable_metric_support": excluded,
+    }

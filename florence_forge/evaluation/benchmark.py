@@ -38,6 +38,7 @@ from .benchmark_statistics import (
     analyze_performance_trends,
     analyze_resource_usage,
     compare_task_metrics,
+    build_dataset_result,
     compare_with_baseline,
     compute_overall_summary,
     compute_statistical_summary,
@@ -104,7 +105,7 @@ class BenchmarkEvaluator:
         self._setup_model()
 
         # 初始化评估器
-        self.evaluator = MultiTaskEvaluator(model=self.model)
+        self.evaluator = MultiTaskEvaluator(model=self.model, device=self.device)
 
         # 高级评估指标计算器默认懒加载，避免 benchmark 启动时拉起重型模型。
         self._setup_advanced_metric_calculators()
@@ -254,8 +255,6 @@ class BenchmarkEvaluator:
         output_path = Path(output_dir)
         output_path.mkdir(parents=True, exist_ok=True)
 
-        total_start_time = time.time()
-
         # 启动监控
         self._start_monitoring()
 
@@ -270,14 +269,7 @@ class BenchmarkEvaluator:
                     datasets, output_path, compare_baseline, save_detailed
                 )
 
-            # 计算总评估时间
-            total_time = time.time() - total_start_time
-            benchmark_results["benchmark_info"]["total_evaluation_time"] = total_time
-
-            # 添加监控数据
-            if self.monitoring_enabled:
-                benchmark_results["monitoring_data"] = self._monitoring_data_snapshot()
-
+            total_time = benchmark_results["benchmark_info"]["total_evaluation_time"]
             self.benchmark_results = benchmark_results
 
             logger.info(f"Benchmark评估完成，总耗时: {total_time:.2f}秒")
@@ -296,6 +288,7 @@ class BenchmarkEvaluator:
         save_detailed: bool,
     ) -> Dict[str, Any]:
         """运行顺序benchmark评估"""
+        started = time.perf_counter()
         benchmark_results = {
             "benchmark_info": {
                 "model_name": getattr(self.model, "model_name", "Florence2"),
@@ -314,10 +307,8 @@ class BenchmarkEvaluator:
             logger.info(f"评估数据集: {dataset_name}")
 
             # 检查缓存
-            cache_key = self._get_cache_key(
-                dataset_name,
-                "mixed",  # 混合任务
-                {"model_name": getattr(self.model, "model_name", "Florence2")},
+            cache_key = self._cache_helper().evaluation_key(
+                dataset_name, getattr(self.model, "model_name", "Florence2")
             )
 
             cached_result = self._load_cached_results(cache_key)
@@ -353,8 +344,7 @@ class BenchmarkEvaluator:
                 benchmark_results, compare_baseline
             )
 
-        # 保存结果
-        self._save_benchmark_results(benchmark_results, output_path, save_detailed)
+        self._finish_benchmark(benchmark_results, output_path, save_detailed, started)
 
         return benchmark_results
 
@@ -367,6 +357,7 @@ class BenchmarkEvaluator:
         num_gpus: Optional[int] = None,
     ) -> Dict[str, Any]:
         """运行多GPU并行benchmark评估"""
+        started = time.perf_counter()
         parallel_run = run_parallel_dataset_evaluation(
             datasets=datasets,
             output_path=output_path,
@@ -408,10 +399,15 @@ class BenchmarkEvaluator:
                 benchmark_results, compare_baseline
             )
 
-        # 保存结果
-        self._save_benchmark_results(benchmark_results, output_path, save_detailed)
+        self._finish_benchmark(benchmark_results, output_path, save_detailed, started)
 
         return benchmark_results
+
+    def _finish_benchmark(self, results, output_path, save_detailed, started):
+        results["benchmark_info"]["total_evaluation_time"] = time.perf_counter() - started
+        if getattr(self, "monitoring_enabled", False):
+            results["monitoring_data"] = self._monitoring_data_snapshot()
+        self._save_benchmark_results(results, output_path, save_detailed)
 
     def _prepare_spawn_model_template(self) -> nn.Module:
         """Create a CPU model template suitable for torch.multiprocessing.spawn."""
@@ -615,8 +611,6 @@ class BenchmarkEvaluator:
         """评估单个数据集"""
         output_dir.mkdir(parents=True, exist_ok=True)
 
-        start_time = time.time()
-
         # 运行评估
         eval_results = self.evaluator.evaluate_dataset(
             dataset,
@@ -627,22 +621,7 @@ class BenchmarkEvaluator:
             output_dir=output_dir,
         )
 
-        evaluation_time = time.time() - start_time
-
-        # 添加数据集特定信息
-        dataset_result = {
-            "dataset_name": dataset_name,
-            "evaluation_time": evaluation_time,
-            "dataset_info": {
-                "total_samples": len(dataset),
-                "task_distribution": dataset.get_task_statistics(),
-                "data_path": getattr(dataset, "data_path", "unknown"),
-            },
-            "metrics": eval_results.get("task_metrics", {}),
-            "overall_metrics": eval_results.get("overall_metrics", {}),
-        }
-
-        return dataset_result
+        return build_dataset_result(dataset_name, dataset, eval_results)
 
     def _compute_overall_summary(
         self, dataset_results: Dict[str, Dict[str, Any]]

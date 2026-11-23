@@ -30,16 +30,16 @@ def get_metric_calculator(task_type: str) -> MetricCalculator:
         "segmentation",
     }
 
-    if "caption" in task_type_lower or "description" in task_type_lower:
-        return CaptionMetrics()
     if "_vp" in task_type_lower or "visual_primitive" in task_type_lower:
-        return VisualPrimitiveDetectionMetrics()
+        return VisualPrimitiveDetectionMetrics(task_type)
     if (
         "detection" in task_type_lower
         or "object" in task_type_lower
         or task_type_lower in detection_aliases
     ):
-        return DetectionMetrics()
+        return DetectionMetrics(task_type) if task_type_lower == "region_proposal" else DetectionMetrics()
+    if "caption" in task_type_lower or "description" in task_type_lower:
+        return CaptionMetrics()
     if "ocr" in task_type_lower or "text" in task_type_lower:
         return OCRMetrics()
     if (

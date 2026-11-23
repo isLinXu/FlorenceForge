@@ -56,6 +56,7 @@ logger = logging.getLogger(__name__)
 from ._helpers import (  # noqa: E402
     TASK_CONFIG_MAPPING,
     TASK_DESCRIPTIONS,
+    resolve_task_config,
 )
 
 # 重型子命令 handler（抽离至 commands，保持本文件聚焦于参数解析与调度）。
@@ -295,19 +296,7 @@ def generate_config_template(task: str, output_path: str) -> bool:
         
         template_path = TASK_CONFIG_MAPPING[task]
         
-        # 查找模板文件
-        possible_paths = [
-            Path(template_path),
-            Path.cwd() / template_path,
-            Path(__file__).parent.parent / template_path
-        ]
-        
-        template_file = None
-        for path in possible_paths:
-            if path.exists():
-                template_file = path
-                break
-        
+        template_file = resolve_task_config(template_path)
         if not template_file:
             logger.error(f"❌ 找不到模板文件: {template_path}")
             return False
@@ -1007,6 +996,10 @@ def create_parser() -> argparse.ArgumentParser:
         default=None,
         help='TVP benchmark 最大样本数 (仅 --benchmark tvp 时生效)',
     )
+
+    eval_parser.add_argument('--baseline-model', help='标准评估中与候选模型使用相同样本的基线模型')
+    eval_parser.add_argument('--batch-size', type=int, help='标准评估批次大小（默认 8）')
+    eval_parser.add_argument('--max-samples-per-task', type=int, help='标准评估中每项任务按文件顺序选取的样本数上限')
 
     # ── Agentic 多步推理命令 ──────────────────────────────────────────
     agentic_parser = subparsers.add_parser(

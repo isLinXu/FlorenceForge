@@ -66,8 +66,8 @@ def build_tvp_data_configs(
 
     data_configs: List[Dict[str, Any]] = []
     for entry in datasets:
-        if split == "val" and entry.get("val_path"):
-            data_path = entry["val_path"]
+        if split == "val":
+            data_path = entry.get("val_path")
         else:
             data_path = entry.get("path") or entry.get("data_path")
         if not data_path:
@@ -75,6 +75,8 @@ def build_tvp_data_configs(
 
         task_type = normalize_tvp_task_type(entry.get("task_type", "OD_VP"))
         image_root = entry.get("image_root") or entry.get("images_dir") or "."
+        if split == "val":
+            image_root = entry.get("val_image_root", image_root)
         data_configs.append({
             "task_type": task_type,
             "data_path": str(Path(data_path).expanduser()),
@@ -82,7 +84,7 @@ def build_tvp_data_configs(
             "image_root": str(Path(image_root).expanduser()),
         })
 
-    if not data_configs:
+    if not data_configs and split != "val":
         raise ValueError(f"No dataset paths found for split={split!r}")
     return data_configs
 
@@ -169,15 +171,22 @@ def build_training_config_from_tvp(
             use_lora=bool(cfg.get("use_lora", True)),
             device=str(cfg.get("device", "auto")),
             enable_agentic_tokens=has_agentic_tasks,
+            enable_visual_primitives=bool(cfg.get("enable_visual_primitives", False)),
         ),
         data_settings=DataConfig(
             batch_size=int(cfg.get("batch_size", 4)),
             num_workers=int(cfg.get("num_workers", 0)),
+            drop_last=bool(cfg.get("drop_last", False)),
             pin_memory=bool(cfg.get("pin_memory", False)),
         ),
         optimization_settings=optimization,
     )
     training_config._tvp_data_configs = train_data_configs  # type: ignore[attr-defined]
+    val_configs = build_tvp_data_configs(cfg, split="val")
+    training_paths = {Path(d["data_path"]).resolve() for d in training_config._tvp_data_configs}
+    if any(Path(d["data_path"]).resolve() in training_paths for d in val_configs):
+        raise ValueError("TVP train and validation JSONL paths must be distinct")
+    training_config._tvp_val_data_configs = val_configs
     return training_config
 
 
@@ -210,11 +219,16 @@ def build_tvp_datasets(
     if val_configs:
         val_dataset = MultiTaskDataset(
             data_configs=val_configs,
-            image_base_path=str(Path(val_configs[0].get("image_root", image_base))),
-            config=training_config.data_settings,
+            image_base_path=str(image_base),
+            config=training_config.data_settings.model_copy(update={"use_augmentation": False}),
             processor=processor,
             backend=backend,
         )
+        train_images = {Path(sample.image_path).resolve() for sample in train_dataset.samples}
+        overlap = next((sample.image_path for sample in val_dataset.samples
+                        if Path(sample.image_path).resolve() in train_images), None)
+        if overlap is not None:
+            raise ValueError(f"TVP validation image also appears in training: {overlap}")
     return train_dataset, val_dataset
 
 
@@ -233,11 +247,7 @@ def run_tvp_sft_with_multitask_trainer(
         cfg.update(overrides)
 
     training_config = build_training_config_from_tvp(cfg, checkpoint_dir=checkpoint_dir)
-    try:
-        val_configs = build_tvp_data_configs(cfg, split="val")
-        training_config._tvp_val_data_configs = val_configs  # type: ignore[attr-defined]
-    except ValueError:
-        pass
+
 
     logger.info("Loading Florence model for TVP SFT: %s", training_config.model_settings.model_name)
     model = Florence2MultiTaskModel(training_config.model_settings)
@@ -298,6 +308,7 @@ def load_tvp_checkpoint(
         str(path),
         config=model_config,
         is_peft_model=is_peft,
+        is_trainable=trainable,
     )
     if trainable:
         wrapper.train()
@@ -334,42 +345,21 @@ def build_tvp_dataloader(
     ).get_dataloader()
 
 
-def _resolve_teacher_paths(cfg: Dict[str, Any], student_path: str) -> List[str]:
-    """Resolve teacher checkpoint paths for OPD distillation.
-
-    Missing teachers are NOT silently replaced by the student checkpoint:
-    doing so makes the OPD objective degenerate (``KL(student || student) ≈ 0``)
-    and produces a training run that looks healthy but distills nothing.
-
-    By default (``allow_missing_teachers=False``) a missing teacher raises
-    ``FileNotFoundError``. If the user explicitly opts in with
-    ``allow_missing_teachers=True``, the missing teacher is *skipped* (with an
-    ERROR-level log) rather than substituted with the student.
-    """
-    teacher_paths = list(cfg.get("teacher_models") or cfg.get("teachers") or [])
-    if not teacher_paths:
-        return []
-    resolved: List[str] = []
-    allow_missing = bool(cfg.get("allow_missing_teachers", False))
-    for path in teacher_paths:
-        expanded = Path(path).expanduser()
-        if expanded.exists():
-            resolved.append(str(expanded))
-            continue
-        if allow_missing:
-            logger.error(
-                "Teacher checkpoint missing at %s; skipping it. Distillation "
-                "quality will degrade and the KL term for this expert is dropped. "
-                "Provide a valid teacher or set allow_missing_teachers=False to fail fast.",
-                expanded,
-            )
+def _resolve_teacher_paths(cfg: Dict[str, Any]) -> List[Optional[str]]:
+    """Keep expert slot indices stable when missing checkpoints may be skipped."""
+    paths = []
+    for name in cfg.get("teacher_models") or cfg.get("teachers") or []:
+        path = Path(name).expanduser()
+        if path.exists():
+            paths.append(str(path))
+        elif cfg.get("allow_missing_teachers", False):
+            logger.warning("Skipping missing OPD teacher in slot %d: %s", len(paths), path)
+            paths.append(None)
         else:
-            raise FileNotFoundError(
-                f"Teacher checkpoint not found: {expanded}. "
-                "Set allow_missing_teachers=True to skip missing teachers "
-                "(not recommended — degrades distillation)."
-            )
-    return resolved
+            raise FileNotFoundError(f"Teacher checkpoint not found: {path}")
+    if not any(paths):
+        raise ValueError("OPD requires at least one available teacher checkpoint")
+    return paths
 
 
 def run_tvp_opd(
@@ -394,22 +384,13 @@ def run_tvp_opd(
     training_config = build_training_config_from_tvp(cfg, checkpoint_dir=output_dir)
     device = _resolve_device(cfg)
 
+    teacher_paths = _resolve_teacher_paths(cfg)
     logger.info("Loading OPD student from %s", student_path)
     student_wrapper = load_tvp_checkpoint(student_path, cfg, trainable=True)
     student_module = student_wrapper.model
 
-    teacher_paths = _resolve_teacher_paths(cfg, str(student_path))
-    if not teacher_paths:
-        logger.error(
-            "No usable teacher checkpoints for OPD; falling back to the student "
-            "for both expert slots. The distillation KL term will be ~0 and this "
-            "stage will NOT distill anything. Configure teacher_models to enable "
-            "real OPD distillation."
-        )
-        teacher_paths = [str(student_path), str(student_path)]
-
     teachers = [
-        load_tvp_checkpoint(path, cfg, trainable=False).model
+        load_tvp_checkpoint(path, cfg, trainable=False).model if path is not None else None
         for path in teacher_paths
     ]
 
@@ -422,7 +403,9 @@ def run_tvp_opd(
     trainer = OPDTrainer(
         student=student_module,
         teachers=teachers,
-        teacher_weights=list(cfg.get("teacher_weights") or [1.0 / len(teachers)] * len(teachers)),
+        teacher_weights=cfg.get("teacher_weights"),
+        max_grad_norm=float(cfg.get("max_grad_norm", 1.0)),
+        warmup_ratio=float(cfg.get("warmup_ratio", 0.03)),
         temperature=float(cfg.get("temperature", 2.0)),
         ce_coeff=float(cfg.get("ce_coeff", 0.1)),
         lr=float(cfg.get("learning_rate", 5e-7)),
@@ -451,6 +434,16 @@ def run_tvp_opd(
 
 def prepare_grpo_prompt_batch(batch: Dict[str, Any]) -> Dict[str, Any]:
     """Trim SFT-encoded batches down to prompt tokens for GRPO rollouts."""
+    if batch.get("prompt_input_ids") is not None:
+        prompt = dict(batch)
+        prompt["input_ids"] = prompt.pop("prompt_input_ids")
+        mask = prompt.pop("prompt_attention_mask", None)
+        if mask is None:
+            raise ValueError("Explicit GRPO prompt IDs require a prompt attention mask")
+        prompt["attention_mask"] = mask
+        for key in ("labels", "reference_ids", "loss_weights"):
+            prompt.pop(key, None)
+        return prompt
     labels = batch.get("labels")
     input_ids = batch.get("input_ids")
     attention_mask = batch.get("attention_mask")

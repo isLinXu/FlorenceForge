@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import math
 import re
 from typing import Any, Dict, List
 
@@ -152,6 +153,8 @@ class VisualPrimitiveParser:
             if not isinstance(item, list) or len(item) != width:
                 continue
             if not all(isinstance(coord, (int, float)) for coord in item):
+                continue
+            if any(isinstance(coord, float) and not math.isfinite(coord) for coord in item):
                 continue
             coerced.append([int(round(coord)) for coord in item])
         return coerced

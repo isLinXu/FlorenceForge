@@ -170,7 +170,7 @@ class TestTrainerLifecycleRegressions:
         trainer.training_loop.train_epoch = MagicMock(return_value={"loss": 1.0})
         trainer.training_loop.global_step = 1
         trainer.training_loop._moe_adapter = None
-        trainer.training_loop._max_steps_reached = MagicMock(return_value=True)
+        trainer.training_loop._max_steps_reached = MagicMock(side_effect=[False, True])
         trainer.checkpoint_manager = MagicMock()
         trainer.async_checkpoint_saver = MagicMock()
         trainer._init_csv_logger = MagicMock()

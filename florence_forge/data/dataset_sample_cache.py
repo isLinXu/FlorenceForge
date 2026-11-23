@@ -83,7 +83,7 @@ class DatasetSampleCache:
             source_file = sample.metadata.get("source_file") or sample.image_path
         else:
             source_file = str(idx)
-        source_hash = hashlib.sha256(str(source_file).encode("utf-8")).hexdigest()[:16]
+        source_hash = hashlib.sha256(f"seq2seq-v2:{source_file}".encode("utf-8")).hexdigest()[:16]
         return self.cache_dir / source_hash / f"sample_{idx}.pt"
 
     def load_disk(

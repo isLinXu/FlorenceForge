@@ -495,7 +495,7 @@ class EfficiencyMetricsCalculator(MetricCalculator):
             'std_inference_time': std_time,
             'min_time': np.min(inference_times),
             'max_time': np.max(inference_times),
-            'total_samples': len(test_data) * num_iterations
+            'total_samples': len(test_data) * len(inference_times)
         }
 
     def measure_memory_usage(self, model: Any, inputs: Any) -> Dict[str, float]:
@@ -655,7 +655,8 @@ class EfficiencyMetricsCalculator(MetricCalculator):
         self,
         test_data: List[Any],
         batch_sizes: Optional[List[int]] = None,
-        num_iterations: int = 10
+        num_iterations: int = 10,
+        collate_fn: Optional[Callable] = None,
     ) -> Dict[str, Any]:
         """基准吞吐量测试
 
@@ -663,6 +664,7 @@ class EfficiencyMetricsCalculator(MetricCalculator):
             test_data: 测试数据
             batch_sizes: 要测试的批次大小列表
             num_iterations: 每个批次大小的迭代次数
+            collate_fn: 将样本组装为 model(batch) 接受的输入，默认使用 PyTorch default_collate
 
         Returns:
             基准测试结果
@@ -680,21 +682,25 @@ class EfficiencyMetricsCalculator(MetricCalculator):
         }
 
         try:
+            if collate_fn is None:
+                from torch.utils.data import default_collate
+                collate_fn = default_collate
             for batch_size in batch_sizes:
+                if batch_size < 1:
+                    raise ValueError("batch_size must be positive")
                 if batch_size > len(test_data):
                     continue
 
                 batch_results = self.efficiency_evaluator.benchmark_throughput(
-                    test_data[:batch_size],
-                    batch_size=batch_size,
-                    num_iterations=num_iterations
+                    self.model, collate_fn(test_data[:batch_size]),
+                    samples_per_batch=batch_size, num_iterations=num_iterations,
                 )
 
                 if batch_results:
                     results['batch_size_results'][batch_size] = batch_results
 
                     # 更新最优批次大小
-                    throughput = batch_results.get('throughput', 0)
+                    throughput = batch_results['throughput_samples_per_sec']
                     if throughput > results['max_throughput']:
                         results['max_throughput'] = throughput
                         results['optimal_batch_size'] = batch_size

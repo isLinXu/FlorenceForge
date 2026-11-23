@@ -195,3 +195,24 @@ def test_default_tvp_reward_weights():
     )
     # TVP paper ratio format:quality:accuracy = 0.1:0.2:0.7
     assert trainer.reward_weights == [0.1, 0.2, 0.7]
+
+
+def test_encoder_decoder_scores_the_exact_sampled_response():
+    class EncoderDecoder(_MockModel):
+        def __init__(self):
+            super().__init__()
+            self.config.is_encoder_decoder = True
+
+        def generate(self, input_ids, **kwargs):
+            return input_ids.new_tensor([[1, 7, 1, 0]]).expand(input_ids.size(0), -1)
+
+        def forward(self, input_ids, labels, **kwargs):
+            assert input_ids.shape == (2, PROMPT_LEN)
+            assert labels.tolist() == [[7, 1, -100], [7, 1, -100]]
+            return _Out(self.head(self.emb(labels.clamp_min(0))))
+
+    trainer = GRPOTrainer(EncoderDecoder(), EncoderDecoder(), _MockTokenizer(),
+                          [lambda text, meta: 1.0], group_size=2, device="cpu")
+    prompt = torch.full((1, PROMPT_LEN), 4)
+    result = trainer.train_step(None, prompt, torch.ones_like(prompt), [{}])
+    assert torch.isfinite(torch.tensor(result["loss"]))

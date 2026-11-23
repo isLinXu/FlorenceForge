@@ -39,10 +39,10 @@ class MetricCalculator:
         ref_lengths = [len(str(ref).split()) for ref in self.references]
 
         metrics.update({
-            "avg_pred_length": np.mean(pred_lengths),
-            "avg_ref_length": np.mean(ref_lengths),
-            "pred_length_std": np.std(pred_lengths),
-            "ref_length_std": np.std(ref_lengths),
+            "avg_pred_length": float(np.mean(pred_lengths)),
+            "avg_ref_length": float(np.mean(ref_lengths)),
+            "pred_length_std": float(np.std(pred_lengths)),
+            "ref_length_std": float(np.std(ref_lengths)),
         })
 
         exact_matches = sum(

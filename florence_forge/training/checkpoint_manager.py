@@ -4,6 +4,7 @@
 """
 import json
 import logging
+import os
 import threading
 from datetime import datetime
 from pathlib import Path
@@ -68,13 +69,21 @@ class CheckpointManager:
         async_save: bool = True,
         lora_manager=None,
         global_step: Optional[int] = None,
+        patience_counter: int = 0,
     ) -> None:
         """Save a consistent checkpoint snapshot, optionally on a worker thread."""
         if self.save_best_only and not is_best:
             return
 
-        if async_save:
-            self._wait_for_pending_save()
+        self._wait_for_pending_save()
+        checkpoint_dir = self.output_dir / f"checkpoint-epoch-{epoch}"
+        if is_best:
+            self.best_checkpoint_path = checkpoint_dir
+            self.best_metric_value = (metrics or {}).get("val_loss", self.best_metric_value)
+        # DDP has a full replica on every rank. Sharded backends may require
+        # collective state-dict operations and follow their existing save path.
+        if self._is_ddp_replica():
+            return
 
         # Snapshot live tensors on the training thread. Passing model/optimizer
         # objects to the worker would let the next training step mutate them
@@ -87,7 +96,12 @@ class CheckpointManager:
             lora_manager=lora_manager,
             global_step=global_step,
         )
-        checkpoint_dir = self.output_dir / f"checkpoint-epoch-{epoch}"
+        checkpoint["selection_state"] = {
+            "best_metric": self.best_metric_value,
+            "best_checkpoint": os.path.relpath(self.best_checkpoint_path, checkpoint_dir)
+                               if self.best_checkpoint_path is not None else None,
+            "patience_counter": patience_counter,
+        }
 
         if async_save:
             self._current_save_future = self._executor.submit(
@@ -99,6 +113,10 @@ class CheckpointManager:
             logger.info(f"📦 检查点保存任务已提交（异步）：{checkpoint_dir}")
         else:
             self._do_save_checkpoint(checkpoint_dir, checkpoint, is_best)
+
+    def _is_ddp_replica(self) -> bool:
+        return (isinstance(self.model, torch.nn.parallel.DistributedDataParallel)
+                and self.accelerator is not None and not self.accelerator.is_main_process)
 
     def _build_checkpoint_snapshot(
         self,
@@ -125,6 +143,7 @@ class CheckpointManager:
         }
         if global_step is not None:
             checkpoint["global_step"] = global_step
+            checkpoint["step_unit"] = "optimizer_update"
         if lora_manager is not None:
             lora_state = self._snapshot_to_cpu(
                 self._collect_lora_state(lora_manager)
@@ -174,7 +193,6 @@ class CheckpointManager:
                     json.dump(lora_state, f, indent=2, ensure_ascii=False)
 
             if is_best:
-                self.best_checkpoint_path = checkpoint_dir
                 (checkpoint_dir / "BEST_MODEL").touch()
 
             logger.info(f"✅ 检查点已保存：{checkpoint_dir}")
@@ -294,7 +312,7 @@ class CheckpointManager:
             optimizer.load_state_dict(checkpoint['optimizer_state_dict'])
         
         # 恢复学习率调度器状态
-        if lr_scheduler is not None and 'lr_scheduler_state_dict' in checkpoint:
+        if lr_scheduler is not None and checkpoint.get('lr_scheduler_state_dict') is not None:
             lr_scheduler.load_state_dict(checkpoint['lr_scheduler_state_dict'])
         
         # 恢复 LoRA 状态（如果提供了 lora_manager）
@@ -303,12 +321,27 @@ class CheckpointManager:
         
         logger.info(f"✅ 检查点加载完成（Epoch {checkpoint.get('epoch', 'unknown')}）")
 
+        global_step = checkpoint.get("global_step", 0)
+        accumulation = (checkpoint.get("config") or {}).get("gradient_accumulation_steps", 1)
+        if "step_unit" not in checkpoint and accumulation > 1:
+            # AdamW records actual updates per parameter, including skipped AMP steps.
+            state = (checkpoint.get("optimizer_state_dict") or {}).get("state", {})
+            steps = [int(param["step"]) for param in state.values() if "step" in param]
+            if steps:
+                global_step = max(steps)
+            else:
+                global_step //= accumulation
+                logger.warning("Estimated optimizer updates from a legacy microbatch counter")
+
         metadata = {
             'epoch': checkpoint.get('epoch', 0),
             'metrics': checkpoint.get('metrics', {}),
             'config': checkpoint.get('config', {}),
-            'global_step': checkpoint.get('global_step', 0),
+            'global_step': global_step,
         }
+
+        if 'selection_state' in checkpoint:
+            metadata['selection_state'] = checkpoint['selection_state']
 
         # Include LoRA state if present in checkpoint
         if 'lora_state' in checkpoint:
@@ -353,12 +386,39 @@ class CheckpointManager:
             lora_manager=lora_manager,
         )
 
+        directory = Path(checkpoint_path)
+        if directory.is_file():
+            directory = directory.parent
+        state = metadata.get("selection_state")
+        if state is None:
+            # Older runs kept a marker on each improvement. Ignore markers
+            # after the restored epoch (resuming from an earlier checkpoint).
+            best_path = None
+            best_epoch = -1
+            if directory.name.startswith("checkpoint-epoch-"):
+                for marker in directory.parent.glob("checkpoint-epoch-*/BEST_MODEL"):
+                    suffix = marker.parent.name.removeprefix("checkpoint-epoch-")
+                    if suffix.isdecimal() and best_epoch < int(suffix) <= metadata["epoch"]:
+                        best_epoch, best_path = int(suffix), marker.parent
+            best = metadata["metrics"].get("val_loss", float("inf"))
+            if best_path is not None and best_path != directory:
+                prior = load_checkpoint_file(best_path / "checkpoint.pt", map_location="cpu",
+                                             context="Legacy best checkpoint")
+                best = prior.get("metrics", {}).get("val_loss", best)
+            state = {
+                "best_metric": best,
+                "best_checkpoint": os.path.relpath(best_path, directory) if best_path else None,
+                "patience_counter": 0,
+            }
+            metadata["selection_state"] = state
+
+        reference = state.get("best_checkpoint")
+        self.best_checkpoint_path = (directory / reference).resolve() if reference else None
+        self.best_metric_value = state["best_metric"]
         if training_loop is not None:
-            gs = metadata.get('global_step', 0)
-            training_loop.global_step = gs
-            metrics = metadata.get('metrics', {})
-            if 'val_loss' in metrics:
-                training_loop.best_metric = metrics['val_loss']
+            training_loop.global_step = metadata["global_step"]
+            training_loop.best_metric = self.best_metric_value
+            training_loop.patience_counter = state["patience_counter"]
 
         return metadata
     
@@ -373,6 +433,8 @@ class CheckpointManager:
             merge_lora: 是否合并 LoRA 权重
             lora_manager: LoRA 管理器（当 merge_lora=True 时需要）
         """
+        if self._is_ddp_replica():
+            return
         final_dir = self.output_dir / "final_model"
         final_dir.mkdir(parents=True, exist_ok=True)
         
@@ -385,10 +447,7 @@ class CheckpointManager:
             model_to_merge = self.model
             if self.accelerator is not None:
                 model_to_merge = self.accelerator.unwrap_model(self.model)
-            if lora_manager is not None:
-                model_to_save = merger.merge_all_adapters(model_to_merge)
-            else:
-                model_to_save = merger.merge_and_unload(model_to_merge)
+            model_to_save = merger.merge_all_adapters(model_to_merge)
         else:
             model_to_save = self.model
         

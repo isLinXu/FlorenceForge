@@ -8,6 +8,7 @@ from html import escape
 from pathlib import Path
 from typing import Any, Dict, Union
 
+from .benchmark_statistics import dataset_count, display_score, display_task_score, headline_metrics
 from .benchmark_pdf_report import generate_pdf_report as _generate_pdf_report
 
 
@@ -94,21 +95,22 @@ def generate_markdown_report(results: Dict[str, Any], output_file: Union[str, Pa
         f.write("## 基本信息\n\n")
         f.write(f"- 评估时间: {benchmark_info.get('timestamp', 'N/A')}\n")
         f.write(f"- 总耗时: {benchmark_info.get('total_evaluation_time', 0):.2f}秒\n")
-        f.write(f"- 数据集数量: {len(results.get('task_performance', {}))}\n\n")
+        f.write(f"- 数据集数量: {dataset_count(results)}\n\n")
 
         if "statistical_summary" in results:
             stats = results["statistical_summary"]
             f.write("## 统计摘要\n\n")
             f.write(f"- 计算指标总数: {stats.get('total_metrics_computed', 0)}\n")
-            f.write(f"- 平均性能分数: {stats.get('average_performance_score', 0):.4f}\n")
-            f.write(f"- 性能一致性: {stats.get('performance_consistency', 0):.4f}\n")
-            f.write(f"- 评估效率: {stats.get('evaluation_efficiency', 0):.2f} 样本/秒\n\n")
+            f.write(f"- 平均性能分数: {display_score(stats.get('average_performance_score'))}\n")
+            f.write(f"- 性能一致性: {display_score(stats.get('performance_consistency'))}\n")
+            f.write(f"- 评估效率: {display_score(stats.get('evaluation_efficiency'), 2)} 样本/秒\n\n")
 
         overall = results.get("overall_summary", {})
         f.write("## 总体摘要\n\n")
         f.write(f"- 总样本数: {overall.get('total_samples', 0)}\n")
-        f.write(f"- 平均准确率: {overall.get('average_accuracy', 0):.4f}\n")
-        f.write(f"- 平均F1分数: {overall.get('average_f1', 0):.4f}\n\n")
+        for label, score in headline_metrics(overall).items():
+            f.write(f"- {label}: {score:.4f}\n")
+        f.write("\n")
 
         if "performance_analysis" in results:
             perf_analysis = results["performance_analysis"]
@@ -174,7 +176,7 @@ def generate_markdown_report(results: Dict[str, Any], output_file: Union[str, Pa
         f.write("## 任务性能详情\n\n")
         for task_type, perf in results.get("task_performance", {}).items():
             f.write(f"### {task_type}\n\n")
-            f.write(f"- 样本数: {perf.get('sample_count', 0)}\n")
+            f.write(f"- 样本数: {perf.get('total_samples', perf.get('sample_count', 0))}\n")
 
             for metric_name, stats in perf.get("average_metrics", {}).items():
                 if isinstance(stats, dict):
@@ -196,6 +198,11 @@ def generate_html_report(results: Dict[str, Any], output_file: Union[str, Path])
     overall = results.get("overall_summary", {})
     task_performance = results.get("task_performance", {})
 
+    headline_cards = "".join(
+        f'<div class="stat-card"><div class="stat-value">{value:.4f}</div>'
+        f'<div class="stat-label">{label}</div></div>'
+        for label, value in headline_metrics(overall).items()
+    )
     statistical_summary = _render_statistical_summary_html(results)
     performance_analysis = _render_performance_analysis_html(results)
     resource_analysis = _render_resource_analysis_html(results)
@@ -245,16 +252,9 @@ def generate_html_report(results: Dict[str, Any], output_file: Union[str, Path])
                     <div class="stat-value">{overall.get('total_samples', 0)}</div>
                     <div class="stat-label">总样本数</div>
                 </div>
+                {headline_cards}
                 <div class="stat-card">
-                    <div class="stat-value">{overall.get('average_accuracy', 0):.4f}</div>
-                    <div class="stat-label">平均准确率</div>
-                </div>
-                <div class="stat-card">
-                    <div class="stat-value">{overall.get('average_f1', 0):.4f}</div>
-                    <div class="stat-label">平均F1分数</div>
-                </div>
-                <div class="stat-card">
-                    <div class="stat-value">{len(task_performance)}</div>
+                    <div class="stat-value">{dataset_count(results)}</div>
                     <div class="stat-label">数据集数量</div>
                 </div>
             </div>
@@ -305,11 +305,14 @@ def generate_json_report(
             "report_generated_at": datetime.now().isoformat(),
             "report_version": "1.0",
             "florence_forge_version": _get_package_version(),
-            "total_datasets_evaluated": len(results.get("task_performance", {})),
+            "total_datasets_evaluated": dataset_count(results),
             "evaluation_mode": "distributed" if enable_distributed else "single_gpu",
             "cache_enabled": enable_incremental,
         },
     }
+
+    if "baseline_comparison" in results:
+        json_data["baseline_comparison"] = results["baseline_comparison"]
 
     with open(Path(output_file), "w", encoding="utf-8") as f:
         json.dump(json_data, f, indent=2, ensure_ascii=False, default=str)
@@ -340,9 +343,9 @@ def _render_statistical_summary_html(results: Dict[str, Any]) -> str:
             <h2>统计摘要</h2>
             <div class="stats-grid">
                 <div class="stat-card"><div class="stat-value">{stats.get('total_metrics_computed', 0)}</div><div class="stat-label">计算指标总数</div></div>
-                <div class="stat-card"><div class="stat-value">{stats.get('average_performance_score', 0):.4f}</div><div class="stat-label">平均性能分数</div></div>
-                <div class="stat-card"><div class="stat-value">{stats.get('performance_consistency', 0):.4f}</div><div class="stat-label">性能一致性</div></div>
-                <div class="stat-card"><div class="stat-value">{stats.get('evaluation_efficiency', 0):.2f}</div><div class="stat-label">评估效率 (样本/秒)</div></div>
+                <div class="stat-card"><div class="stat-value">{display_score(stats.get('average_performance_score'))}</div><div class="stat-label">平均性能分数</div></div>
+                <div class="stat-card"><div class="stat-value">{display_score(stats.get('performance_consistency'))}</div><div class="stat-label">性能一致性</div></div>
+                <div class="stat-card"><div class="stat-value">{display_score(stats.get('evaluation_efficiency'), 2)}</div><div class="stat-label">评估效率 (样本/秒)</div></div>
             </div>
         </div>
     """
@@ -433,22 +436,17 @@ def _render_task_rows_html(task_performance: Dict[str, Any]) -> str:
     for task_type, perf in task_performance.items():
         avg_metrics = perf.get("average_metrics", {})
         main_metrics = []
-        performance_score = 0.0
         for metric_name, stats in avg_metrics.items():
             if isinstance(stats, dict) and "mean" in stats:
                 main_metrics.append(f"{escape(str(metric_name))}: {stats['mean']:.4f}")
-                performance_score += stats["mean"]
             elif isinstance(stats, (int, float)):
                 main_metrics.append(f"{escape(str(metric_name))}: {stats:.4f}")
-                performance_score += stats
-        if avg_metrics:
-            performance_score /= len(avg_metrics)
         rows += f"""
             <tr>
                 <td><strong>{escape(str(task_type))}</strong></td>
-                <td>{perf.get('sample_count', 0):,}</td>
+                <td>{perf.get('total_samples', perf.get('sample_count', 0)):,}</td>
                 <td>{'<br>'.join(main_metrics[:3])}</td>
-                <td>{performance_score:.4f}</td>
+                <td>{display_task_score(avg_metrics)}</td>
             </tr>
         """
     return rows

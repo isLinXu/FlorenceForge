@@ -6,6 +6,8 @@ import logging
 from pathlib import Path
 from typing import Any, Dict, Union
 
+from .benchmark_statistics import dataset_count, display_score, display_task_score, headline_metrics
+
 logger = logging.getLogger(__name__)
 
 
@@ -81,9 +83,8 @@ def generate_pdf_report(
             [
                 ["指标", "数值"],
                 ["总样本数", f"{overall.get('total_samples', 0):,}"],
-                ["平均准确率", f"{overall.get('average_accuracy', 0):.4f}"],
-                ["平均F1分数", f"{overall.get('average_f1', 0):.4f}"],
-                ["数据集数量", str(len(results.get("task_performance", {})))],
+                *[[label, display_score(value)] for label, value in headline_metrics(overall).items()],
+                ["数据集数量", str(dataset_count(results))],
             ],
             col_widths=[2.5 * inch, 2.5 * inch],
             header_color=colors.darkblue,
@@ -103,9 +104,9 @@ def generate_pdf_report(
                 [
                     ["统计项", "数值"],
                     ["计算指标总数", str(stats.get("total_metrics_computed", 0))],
-                    ["平均性能分数", f"{stats.get('average_performance_score', 0):.4f}"],
-                    ["性能一致性", f"{stats.get('performance_consistency', 0):.4f}"],
-                    ["评估效率 (样本/秒)", f"{stats.get('evaluation_efficiency', 0):.2f}"],
+                    ["平均性能分数", f"{display_score(stats.get('average_performance_score'))}"],
+                    ["性能一致性", f"{display_score(stats.get('performance_consistency'))}"],
+                    ["评估效率 (样本/秒)", f"{display_score(stats.get('evaluation_efficiency'), 2)}"],
                 ],
                 col_widths=[3 * inch, 2 * inch],
                 header_color=colors.darkgreen,
@@ -231,36 +232,13 @@ def _task_pdf_rows(task_performance: Dict[str, Any]) -> list:
     rows = [["任务类型", "样本数", "平均准确率", "平均F1分数", "性能评分"]]
     for task_type, perf in task_performance.items():
         avg_metrics = perf.get("average_metrics", {})
-        accuracy = (
-            avg_metrics.get("accuracy", {}).get("mean", 0)
-            if isinstance(avg_metrics.get("accuracy"), dict)
-            else avg_metrics.get("accuracy", 0)
-        )
-        f1 = (
-            avg_metrics.get("f1", {}).get("mean", 0)
-            if isinstance(avg_metrics.get("f1"), dict)
-            else avg_metrics.get("f1", 0)
-        )
-
-        performance_score = 0.0
-        metric_count = 0
-        for stats in avg_metrics.values():
-            if isinstance(stats, dict) and "mean" in stats:
-                performance_score += stats["mean"]
-                metric_count += 1
-            elif isinstance(stats, (int, float)):
-                performance_score += stats
-                metric_count += 1
-        if metric_count:
-            performance_score /= metric_count
-
         rows.append(
             [
                 task_type,
-                f"{perf.get('sample_count', 0):,}",
-                f"{accuracy:.4f}",
-                f"{f1:.4f}",
-                f"{performance_score:.4f}",
+                f"{perf.get('total_samples', perf.get('sample_count', 0)):,}",
+                display_score(avg_metrics.get("accuracy")),
+                display_score(avg_metrics.get("f1")),
+                display_task_score(avg_metrics),
             ]
         )
     return rows

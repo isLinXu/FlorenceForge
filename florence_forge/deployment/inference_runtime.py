@@ -164,32 +164,19 @@ def predict_pil_image(
     save_path: Optional[str],
 ) -> Any:
     if is_florence2_model(model):
-        try:
-            outputs = generate_florence2_text(
-                model,
-                image,
-                task_prompt=task_prompt,
-                text_input=text_input,
-                device=device,
-                use_amp=use_amp,
+        outputs = generate_florence2_text(
+            model,
+            image,
+            task_prompt=task_prompt,
+            text_input=text_input,
+            device=device,
+            use_amp=use_amp,
+        )
+        if visualize and outputs:
+            visualize_florence2_output(
+                image, outputs, task_prompt, save_path=save_path
             )
-            if visualize and outputs:
-                visualize_florence2_output(
-                    image, outputs, task_prompt, save_path=save_path
-                )
-            return outputs
-        except Exception as exc:
-            logger.error("Florence2模型推理失败: %s", exc)
-            if "embedding" in str(exc).lower() or "indices" in str(exc).lower():
-                logger.warning("检测到embedding相关错误，返回空结果")
-                return ""
-            logger.info("尝试回退到普通tensor处理方式")
-            try:
-                tensor_in = pil_to_batched_tensor(image, device)
-                return forward_tensor(model, tensor_in, device=device, use_amp=use_amp)
-            except Exception as fallback_exc:
-                logger.error("回退处理也失败: %s", fallback_exc)
-                return ""
+        return outputs
 
     tensor_in = pil_to_batched_tensor(image, device)
     return forward_tensor(model, tensor_in, device=device, use_amp=use_amp)

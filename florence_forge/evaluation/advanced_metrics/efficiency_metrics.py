@@ -8,7 +8,7 @@ import time
 import psutil
 from typing import List, Dict, Any, Optional
 from dataclasses import dataclass
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 import numpy as np
 
 from ...utils.optional_dependencies import missing_dependency_message
@@ -365,58 +365,66 @@ class EfficiencyEvaluator:
         self,
         model: Any,
         inputs: Any,
-        duration_seconds: float = 30.0
-    ) -> Dict[str, float]:
-        """基准吞吐量测试
+        duration_seconds: float = 30.0,
+        *,
+        num_iterations: Optional[int] = None,
+        samples_per_batch: Optional[int] = None,
+    ) -> Dict[str, Any]:
+        """Measure a prepared batch over a wall-clock window or a fixed iteration count."""
+        if num_iterations is not None and num_iterations < 1:
+            raise ValueError("num_iterations must be positive")
+        if num_iterations is None and (not np.isfinite(duration_seconds) or duration_seconds <= 0):
+            raise ValueError("duration_seconds must be finite and positive")
+        if samples_per_batch is None:
+            is_batch = TORCH_AVAILABLE and isinstance(inputs, torch.Tensor) and inputs.ndim > 0
+            samples_per_batch = inputs.shape[0] if is_batch else 1
+        if samples_per_batch < 1:
+            raise ValueError("Cannot benchmark an empty batch")
 
-        Args:
-            model: 待测试模型
-            inputs: 输入数据
-            duration_seconds: 测试持续时间
+        device = None
+        if TORCH_AVAILABLE:
+            param = next(model.parameters(), None) if isinstance(model, torch.nn.Module) else None
+            device = param.device if param is not None else getattr(inputs, "device", None)
 
-        Returns:
-            吞吐量基准结果
-        """
+        def synchronize():
+            if device is None or not TORCH_AVAILABLE:
+                return
+            if isinstance(device, torch.device) and device.type == "cuda":
+                torch.cuda.synchronize(device)
+            elif isinstance(device, torch.device) and device.type == "mps":
+                torch.mps.synchronize()
+
         try:
             model.eval()
-
-            # 预热
-            self._warmup_model(model, inputs)
-
-            start_time = time.perf_counter()
-            end_time = start_time + duration_seconds
-
-            total_samples = 0
-            inference_times = []
-
-            with torch.no_grad() if TORCH_AVAILABLE else contextmanager(lambda: iter([None]))():
-                while time.perf_counter() < end_time:
-                    inference_start = time.perf_counter()
-
-                    _ = model(inputs)
-
-                    if TORCH_AVAILABLE and torch.cuda.is_available():
-                        torch.cuda.synchronize()
-
-                    inference_end = time.perf_counter()
-
-                    batch_size = inputs.size(0) if TORCH_AVAILABLE and isinstance(inputs, torch.Tensor) else 1
-                    total_samples += batch_size
-                    inference_times.append(inference_end - inference_start)
-
-            actual_duration = time.perf_counter() - start_time
-
+            with torch.no_grad() if TORCH_AVAILABLE else nullcontext():
+                for _ in range(self.warmup_runs):
+                    model(inputs)
+                synchronize()
+                started = time.perf_counter()
+                iterations = 0
+                while True:
+                    model(inputs)
+                    iterations += 1
+                    if num_iterations is not None:
+                        if iterations >= num_iterations:
+                            break
+                    else:
+                        synchronize()
+                        if time.perf_counter() - started >= duration_seconds:
+                            break
+                synchronize()
+                elapsed = time.perf_counter() - started
+            samples = samples_per_batch * iterations
             return {
-                "throughput_samples_per_sec": total_samples / actual_duration,
-                "avg_inference_time": np.mean(inference_times),
-                "total_samples": total_samples,
-                "actual_duration": actual_duration,
-                "total_inferences": len(inference_times)
+                "throughput_samples_per_sec": samples / elapsed,
+                "avg_inference_time": elapsed / iterations,
+                "total_samples": samples,
+                "actual_duration": elapsed,
+                "total_inferences": iterations,
             }
-
-        except Exception as e:
-            logger.error(f"吞吐量基准测试失败: {e}")
-            return {"throughput_samples_per_sec": 0.0}
+        except Exception as exc:
+            logger.error("吞吐量基准测试失败: %s", exc)
+            return {"throughput_samples_per_sec": 0.0, "error": str(exc)}
 
     def compare_efficiency(
         self,

@@ -423,6 +423,7 @@ class TestTVPPipelineCheckpoint:
             final_dir = Path(tmpdir) / "final"
             final_dir.mkdir()
             (final_dir / "config.json").write_text("{}")
+            (final_dir / "model.safetensors").write_bytes(b"weight fixture")
             stage = PipelineStageConfig(name="sft", checkpoint_dir=tmpdir)
             assert TVPPipeline._stage_checkpoint_exists(stage) is True
 

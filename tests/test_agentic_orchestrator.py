@@ -677,3 +677,14 @@ class TestAgenticApiSerializationContract:
 
 if __name__ == "__main__":
     pytest.main([__file__, "-v"])
+
+
+def test_native_od_output_is_verified_without_retry():
+    from types import SimpleNamespace
+    from florence_forge.agentic import AgenticOrchestrator
+
+    backend = SimpleNamespace(predict_task=lambda **kwargs: "bird<loc_10><loc_20><loc_30><loc_40>")
+    result = AgenticOrchestrator(backend).run(None, "detect objects")
+    assert result.success
+    assert result.steps[0].attempts == 1
+    assert result.steps[0].parsed["boxes"] == [[10, 20, 30, 40]]

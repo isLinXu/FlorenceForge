@@ -24,52 +24,25 @@
 
 ## 使用方法
 
-### 1. 基本配置
+### 1. 训练配置
 
-在训练配置中启用模型合并功能：
+标准训练通过 `TrainingConfig.model_settings.use_lora` 启用 LoRA。
 
-```yaml
-# training_config.yaml
-training:
-  use_lora: true
-  save_merged_model: true  # 启用模型合并
-  merge_strategy: "linear"  # 合并策略: linear, weighted
-  export_formats: ["pytorch", "onnx"]  # 导出格式
-```
+### 2. LoRA 权重合并
 
-### 2. LoRA权重合并
+#### 2.1 训练结束时导出
 
-#### 2.1 训练时自动合并
-
-在训练脚本中，当`save_merged_model: true`时，训练完成后会自动保存合并后的模型：
-
-```bash
-# 使用LoRA训练脚本
-./scripts/training/lora/training_caption_lora.sh
-
-# 训练完成后，合并后的模型会保存在:
-# outputs/caption_lora/merged_model/
-```
+`MultiTaskTrainer.train()` 完成 LoRA 训练后，将合并后的模型和处理器保存到 `output_dir/final_model`。训练检查点用于恢复优化器和训练进度。
 
 #### 2.2 手动合并
 
 ```python
 from florence_forge.training.model_merger import ModelMerger
-from florence_forge.training.lora_manager import LoRAManager
+from florence_forge.core.config import ModelConfig
 from florence_forge.core.model import Florence2MultiTaskModel
 
-# 1. 加载基础模型和LoRA管理器
-base_model = Florence2MultiTaskModel("microsoft/Florence-2-base")
-lora_manager = LoRAManager()
-model_merger = ModelMerger(lora_manager)
-
-# 2. 加载LoRA模型
-lora_model = lora_manager.load_adapter(
-    base_model, 
-    "./outputs/caption_lora/checkpoints/final"
-)
-
-# 3. 合并并保存
+model_merger = ModelMerger()
+lora_model = Florence2MultiTaskModel.load_pretrained("./adapters/caption")
 model_merger.merge_and_unload(
     lora_model,
     "./merged_models/caption_merged",
@@ -81,11 +54,11 @@ model_merger.merge_and_unload(
 #### 2.3 多适配器合并
 
 ```python
-# 合并多个LoRA适配器
+base_model = Florence2MultiTaskModel(ModelConfig(model_name="microsoft/Florence-2-base", use_lora=False)).load()
 adapter_paths = {
-    "caption": "./outputs/caption_lora/checkpoints/final",
-    "detection": "./outputs/detection_lora/checkpoints/final",
-    "segmentation": "./outputs/segmentation_lora/checkpoints/final"
+    "caption": "./adapters/caption",
+    "detection": "./adapters/detection",
+    "segmentation": "./adapters/segmentation"
 }
 
 adapter_weights = {
@@ -101,6 +74,8 @@ merged_model = model_merger.merge_multiple_adapters(
     "./merged_models/multi_task_merged"
 )
 ```
+
+每份适配器的权重作用于它相对基座的参数增量，合并结果为 `W_base + Σ wᵢ ΔWᵢ`。权重默认为 1，支持负权重和零权重，不做归一化。训练期间可调用 `trainer.save_merged_model(output_dir)` 导出完整模型和处理器，随后继续使用原适配器训练。
 
 ### 3. Benchmark评估
 
@@ -196,19 +171,16 @@ print(f"CIDEr: {metrics['cider']}")
 ### 4. 基线比较
 
 ```python
-# 加载基线结果
-with open("./baseline_results.json", 'r') as f:
+import json
+
+from florence_forge.evaluation.benchmark_statistics import compare_with_baseline
+
+with open("./baseline_results.json", encoding="utf-8") as f:
     baseline_results = json.load(f)
 
-# 比较当前结果与基线
-comparison = evaluator.compare_with_baseline(
-    current_results=results,
-    baseline_results=baseline_results
-)
-
-# 查看改进情况
-for metric, improvement in comparison['overall_improvement'].items():
-    print(f"{metric}: {improvement['relative']*100:+.2f}% 改进")
+comparison = compare_with_baseline(results, baseline_results)
+for metric, change in comparison["overall_improvement"].items():
+    print(metric, change["absolute"], change["status"])
 ```
 
 ## 支持的任务和指标

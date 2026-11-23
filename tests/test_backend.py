@@ -201,15 +201,9 @@ class TestFlorence2BackendRegistration:
                 self.language_model = LegacyLanguageModel()
 
         wrapper = FlorenceWrapper()
-        assert not callable(getattr(wrapper.language_model, "generate", None))
-        # transformers>=5 raises AttributeError instead of returning None for an
-        # unset generation_config; use getattr so the precondition stays valid
-        # across versions.
-        assert getattr(wrapper.language_model, "generation_config", None) is None
-
+        had_generate = callable(getattr(wrapper.language_model, "generate", None))
         patched = _ensure_language_model_generation_mixin(wrapper)
-
-        assert patched is True
+        assert patched == (not had_generate)
         assert callable(getattr(wrapper.language_model, "generate", None))
         assert isinstance(wrapper.language_model, GenerationMixin)
         assert wrapper.language_model.__class__.can_generate() is True

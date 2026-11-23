@@ -6,10 +6,12 @@
 import logging
 import warnings
 from typing import List, Dict, Tuple, Any, Optional, Union
-from dataclasses import dataclass
+from collections import Counter, defaultdict
+from dataclasses import dataclass, replace
 import numpy as np
 
 from ...utils.optional_dependencies import missing_dependency_message
+from .._detection_scoring import match_boxes, pairwise_iou, sampled_ap
 
 try:
     from sklearn.metrics import average_precision_score  # noqa: F401
@@ -116,50 +118,54 @@ class ObjectDetectionMetrics:
             if det.confidence >= self.confidence_threshold
         ]
         
-        # 按置信度排序并限制数量
-        filtered.sort(key=lambda x: x.confidence, reverse=True)
-        return filtered[:self.max_detections]
-    
+        filtered.sort(key=lambda det: det.confidence, reverse=True)
+        per_image = Counter()
+        ranked = []
+        for det in filtered:
+            if per_image[det.image_id] < self.max_detections:
+                ranked.append(det)
+                per_image[det.image_id] += 1
+        return ranked
+
+    @staticmethod
+    def _group_indices(boxes):
+        groups = defaultdict(list)
+        for index, box in enumerate(boxes):
+            groups[box.image_id, box.class_id].append(index)
+        return groups
+
+    def _matched_indices(self, detections, ground_truths, iou_threshold):
+        matched = np.full(len(detections), -1, dtype=int)
+        gt_groups = self._group_indices(ground_truths)
+        for key, indices in self._group_indices(detections).items():
+            gt_indices = gt_groups[key]
+            if not gt_indices:
+                continue
+            ious = pairwise_iou(
+                [detections[i].bbox for i in indices], [ground_truths[i].bbox for i in gt_indices]
+            )
+            difficult = [ground_truths[i].difficult for i in gt_indices]
+            local = match_boxes(ious, iou_threshold, ignored=difficult, reusable=difficult)
+            for index, target in zip(indices, local):
+                if target >= 0:
+                    matched[index] = gt_indices[target]
+        return matched
+
     def match_detections_to_ground_truth(
         self,
         detections: List[DetectionResult],
         ground_truths: List[GroundTruthBox],
         iou_threshold: float
     ) -> Tuple[List[bool], List[bool]]:
-        """将检测结果与真实标注进行匹配
-        
-        Args:
-            detections: 检测结果列表（已按置信度排序）
-            ground_truths: 真实标注列表
-            iou_threshold: IoU阈值
-            
-        Returns:
-            (tp_flags, gt_matched): 检测结果的TP标记和GT匹配标记
-        """
-        tp_flags = [False] * len(detections)
+        """Match confidence-ranked detections and mark scored matches on both sides."""
+        indices = self._matched_indices(detections, ground_truths, iou_threshold)
+        tp_flags = [bool(i >= 0 and not ground_truths[i].difficult) for i in indices]
         gt_matched = [False] * len(ground_truths)
-        
-        for det_idx, detection in enumerate(detections):
-            best_iou = 0.0
-            best_gt_idx = -1
-            
-            # 找到最佳匹配的GT
-            for gt_idx, gt in enumerate(ground_truths):
-                if gt_matched[gt_idx] or gt.class_id != detection.class_id:
-                    continue
-                
-                iou = self.calculate_iou(detection.bbox, gt.bbox)
-                if iou > best_iou:
-                    best_iou = iou
-                    best_gt_idx = gt_idx
-            
-            # 如果IoU超过阈值，标记为TP
-            if best_iou >= iou_threshold and best_gt_idx >= 0:
-                tp_flags[det_idx] = True
-                gt_matched[best_gt_idx] = True
-        
+        for i, hit in zip(indices, tp_flags):
+            if hit:
+                gt_matched[i] = True
         return tp_flags, gt_matched
-    
+
     def calculate_precision_recall_curve(
         self,
         detections: List[DetectionResult],
@@ -192,19 +198,14 @@ class ObjectDetectionMetrics:
         if total_gt == 0:
             return np.array([1.0]), np.array([0.0]), np.array([1.0])
         
-        # 匹配检测结果与GT
-        tp_flags, _ = self.match_detections_to_ground_truth(
-            detections, ground_truths, iou_threshold
-        )
-        
-        # 计算累积TP和FP
-        tp_cumsum = np.cumsum(tp_flags)
-        fp_cumsum = np.cumsum([not flag for flag in tp_flags])
-        
-        # 计算精确率和召回率
-        precision = tp_cumsum / (tp_cumsum + fp_cumsum + 1e-8)
+        indices = self._matched_indices(detections, ground_truths, iou_threshold)
+        scored = [(det, index >= 0) for det, index in zip(detections, indices)
+                  if index < 0 or not ground_truths[index].difficult]
+        detections = [det for det, _ in scored]
+        tp_cumsum = np.cumsum([hit for _, hit in scored])
+        precision = tp_cumsum / np.arange(1, len(scored) + 1)
         recall = tp_cumsum / total_gt
-        
+
         # 添加起始点
         precision = np.concatenate([[1.0], precision])
         recall = np.concatenate([[0.0], recall])
@@ -239,16 +240,9 @@ class ObjectDetectionMetrics:
             )
             
             if interpolation == "11point":
-                # 11点插值法
-                ap = 0.0
-                for t in np.arange(0, 1.1, 0.1):
-                    if np.sum(recall >= t) == 0:
-                        p = 0
-                    else:
-                        p = np.max(precision[recall >= t])
-                    ap += p / 11.0
+                ap = sampled_ap(precision[1:], recall[1:])
             else:
-                # 所有点插值法（COCO标准）
+                # 所有召回率变化点的插值积分
                 # 单调递减插值
                 for i in range(len(precision) - 2, -1, -1):
                     precision[i] = max(precision[i], precision[i + 1])
@@ -292,29 +286,12 @@ class ObjectDetectionMetrics:
             iou_thresholds = self.iou_thresholds
         
         try:
-            # 合并所有图像的检测结果和GT
-            all_detections = []
-            all_ground_truths = []
-            
-            for image_id in set(list(predictions.keys()) + list(ground_truths.keys())):
-                if image_id in predictions:
-                    for det in predictions[image_id]:
-                        det.image_id = image_id
-                        all_detections.append(det)
-                
-                if image_id in ground_truths:
-                    for gt in ground_truths[image_id]:
-                        gt.image_id = image_id
-                        all_ground_truths.append(gt)
-            
-            # 获取所有类别
-            all_classes = set()
-            for det in all_detections:
-                all_classes.add(det.class_id)
-            for gt in all_ground_truths:
-                all_classes.add(gt.class_id)
-            all_classes = sorted(list(all_classes))
-            
+            all_detections = [replace(det, image_id=image_id)
+                              for image_id, boxes in predictions.items() for det in boxes]
+            all_ground_truths = [replace(gt, image_id=image_id)
+                                 for image_id, boxes in ground_truths.items() for gt in boxes]
+            all_classes = sorted({gt.class_id for gt in all_ground_truths if not gt.difficult})
+
             # 计算每个类别在每个IoU阈值下的AP
             results = {
                 "class_ap": {},
@@ -374,51 +351,66 @@ class ObjectDetectionMetrics:
         predictions: Dict[str, List[DetectionResult]],
         ground_truths: Dict[str, List[GroundTruthBox]]
     ) -> Dict[str, float]:
-        """计算COCO标准评估指标
-        
-        Returns:
-            COCO评估指标字典
+        """Compute box AP with COCO's 10 IoUs, 101 recall levels and area ignores.
+
+        Annotations carry box area and an optional difficult flag. Repeated hits
+        on difficult annotations are ignored. Crowd masks are outside this API.
         """
-        # COCO标准IoU阈值
-        coco_iou_thresholds = np.arange(0.5, 1.0, 0.05).tolist()
-        
-        # 计算mAP
-        map_result = self.calculate_map(
-            predictions, ground_truths, iou_thresholds=coco_iou_thresholds
-        )
-        
-        # 计算不同IoU阈值下的mAP
-        map_50 = self.calculate_map(
-            predictions, ground_truths, iou_thresholds=[0.5]
-        )["overall_map"]
-        
-        map_75 = self.calculate_map(
-            predictions, ground_truths, iou_thresholds=[0.75]
-        )["overall_map"]
-        
-        # 计算不同尺度下的mAP
-        scale_maps = {}
-        for scale_name, (min_area, max_area) in self.area_ranges.items():
-            if scale_name == "all":
-                continue
-            
-            # 过滤不同尺度的GT
-            filtered_gt = {}
-            for image_id, gts in ground_truths.items():
-                filtered_gt[image_id] = [
-                    gt for gt in gts
-                    if min_area <= self.calculate_box_area(gt.bbox) < max_area
-                ]
-            
-            if any(len(gts) > 0 for gts in filtered_gt.values()):
-                scale_map = self.calculate_map(
-                    predictions, filtered_gt, iou_thresholds=coco_iou_thresholds
-                )["overall_map"]
-                scale_maps[f"map_{scale_name}"] = scale_map
-        
-        return {
-            "map": map_result["overall_map"],
-            "map_50": map_50,
-            "map_75": map_75,
-            **scale_maps
-        }
+        thresholds = np.linspace(0.5, 0.95, 10)
+        ranges = {"all": (0, float("inf")), **self.area_ranges}
+        per_class = defaultdict(list)
+        for image_id in sorted(predictions.keys() | ground_truths.keys()):
+            pred_groups = defaultdict(list)
+            gt_groups = defaultdict(list)
+            for det in predictions.get(image_id, []):
+                if det.confidence >= self.confidence_threshold:
+                    pred_groups[det.class_id].append(det)
+            for gt in ground_truths.get(image_id, []):
+                gt_groups[gt.class_id].append(gt)
+            for label in pred_groups.keys() | gt_groups.keys():
+                ranked = sorted(pred_groups[label], key=lambda det: det.confidence, reverse=True)
+                boxes = ranked[:self.max_detections]
+                targets = gt_groups[label]
+                per_class[label].append((
+                    np.array([det.confidence for det in boxes], dtype=float),
+                    np.array([self.calculate_box_area(det.bbox) for det in boxes]),
+                    np.array([self.calculate_box_area(gt.bbox) for gt in targets]),
+                    np.array([gt.difficult for gt in targets], dtype=bool),
+                    pairwise_iou([det.bbox for det in boxes], [gt.bbox for gt in targets]),
+                ))
+
+        result = {"map": 0.0, "map_50": 0.0, "map_75": 0.0}
+        for name, (minimum, maximum) in ranges.items():
+            category_aps = []
+            for images in per_class.values():
+                scores, hits, evaluated = [], [], []
+                support = 0
+                for confidence, pred_area, gt_area, difficult, ious in images:
+                    ignored = difficult | (gt_area < minimum) | (gt_area > maximum)
+                    support += int((~ignored).sum())
+                    scores.append(confidence)
+                    matches = np.array([
+                        match_boxes(ious, t, ignored=ignored, reusable=difficult) for t in thresholds
+                    ])
+                    # Index -1 selects the final sentinel for an unmatched prediction.
+                    scored_hits = np.append(~ignored, False)[matches]
+                    in_area = (pred_area >= minimum) & (pred_area <= maximum)
+                    hits.append(scored_hits)
+                    evaluated.append(scored_hits | ((matches < 0) & in_area))
+                if support:
+                    order = np.argsort(-np.concatenate(scores), kind="stable")
+                    ranked_hits = np.concatenate(hits, axis=1)[:, order]
+                    ranked_scored = np.concatenate(evaluated, axis=1)[:, order]
+                    aps = []
+                    for hit_row, scored_row in zip(ranked_hits, ranked_scored):
+                        tp = np.cumsum(hit_row[scored_row])
+                        aps.append(sampled_ap(tp / np.arange(1, len(tp) + 1), tp / support, 101))
+                    category_aps.append(aps)
+            if category_aps:
+                mean_ap = np.mean(category_aps, axis=0)
+                if name == "all":
+                    result.update(map=float(mean_ap.mean()), map_50=float(mean_ap[0]),
+                                  map_75=float(mean_ap[5]))
+                else:
+                    result[f"map_{name}"] = float(mean_ap.mean())
+        return result

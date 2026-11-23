@@ -6,7 +6,7 @@
 
 output_dir: "outputs/tvp/grpo"
 model_name_or_path: "outputs/tvp/opd/final"
-ref_model: "outputs/tvp/sft/final"
+ref_model: "outputs/tvp/sft/final_model"
 torch_dtype: "bfloat16"
 
 load_in_4bit: false

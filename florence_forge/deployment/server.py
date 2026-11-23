@@ -74,6 +74,8 @@ class PredictionRequest(BaseModel):
     """预测请求模型"""
     data: Union[str, List[float], List[List[float]]]  # base64编码的图像或数值数据
     format: str = "base64"  # 数据格式: base64, array
+    task_prompt: str = "<OD>"
+    text_input: Optional[str] = None
     return_raw: bool = False
     
 
@@ -90,6 +92,8 @@ class BatchPredictionRequest(BaseModel):
     data_list: List[Union[str, List[float], List[List[float]]]]
     format: str = "base64"
     batch_size: Optional[int] = None
+    task_prompt: str = "<OD>"
+    text_input: Optional[str] = None
     return_raw: bool = False
 
 
@@ -178,6 +182,9 @@ class ModelServer:
         
         # 设置路由
         self._setup_routes()
+        if MULTIPART_AVAILABLE:
+            from .agentic_api import register_agentic_routes
+            register_agentic_routes(self.app, self.inference_backend)
         
         logger.info(f"模型服务器初始化完成: {host}:{port}")
     
@@ -243,6 +250,7 @@ class ModelServer:
                 # 执行推理
                 result = self.inference_backend.predict(
                     inputs, 
+                    task_prompt=request.task_prompt, text_input=request.text_input,
                     return_raw=request.return_raw
                 )
                 
@@ -282,6 +290,7 @@ class ModelServer:
                 # 执行批量推理
                 results = self.inference_backend.predict_batch(
                     inputs_list,
+                    task_prompt=request.task_prompt, text_input=request.text_input,
                     batch_size=request.batch_size
                 )
                 
@@ -311,7 +320,8 @@ class ModelServer:
         
         if MULTIPART_AVAILABLE:
             @self.app.post("/predict/upload")
-            async def predict_upload(file: UploadFile = File(...)):
+            async def predict_upload(file: UploadFile = File(...), task_prompt: str = "<OD>",
+                                     text_input: Optional[str] = None):
                 """文件上传预测"""
                 start_time = time.time()
                 
@@ -342,7 +352,7 @@ class ModelServer:
                         )
                     
                     # 执行推理
-                    result = self.inference_backend.predict(inputs)
+                    result = self.inference_backend.predict(inputs, task_prompt=task_prompt, text_input=text_input)
                     
                     # 转换结果
                     serializable_result = self._make_serializable(result)

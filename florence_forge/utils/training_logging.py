@@ -68,6 +68,7 @@ def resolve_total_steps(
     dataloader: Any,
     num_epochs: Optional[int],
     max_steps: Optional[int] = None,
+    accumulation_steps: int = 1,
 ) -> Optional[int]:
     """Resolve the intended run step count without requiring a concrete loader."""
     if max_steps:
@@ -75,7 +76,7 @@ def resolve_total_steps(
     if dataloader is None or not num_epochs:
         return None
     try:
-        return len(dataloader) * int(num_epochs)
+        return math.ceil(len(dataloader) / accumulation_steps) * int(num_epochs)
     except (TypeError, AttributeError):
         return None
 
@@ -169,6 +170,7 @@ def format_epoch_summary(
     val_values = val_metrics or {}
 
     _append_metric(fields, "train_loss", train_values.get("loss"), ".4f")
+    _append_metric(fields, "samples/s", train_values.get("train_samples_per_second"), ".2f")
     val_loss = val_values.get("loss", val_values.get("val_loss"))
     if val_loss is None:
         fields.append("val_loss=--")

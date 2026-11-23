@@ -202,25 +202,21 @@ class InferenceEngine:
         if is_florence2:
             # Florence2模型：逐个处理（因为processor不支持真正的批处理）
             for i, inp in enumerate(inputs_list):
-                try:
-                    # 为每个图像生成保存路径
-                    save_path = None
-                    if visualize and save_dir:
-                        import os
-                        os.makedirs(save_dir, exist_ok=True)
-                        save_path = os.path.join(save_dir, f"result_{i:04d}.png")
-                    
-                    result = self.predict(
-                        inp, 
-                        task_prompt=task_prompt, 
-                        text_input=text_input,
-                        visualize=visualize,
-                        save_path=save_path
-                    )
-                    results.append(result)
-                except Exception as e:
-                    logger.error(f"批量推理中单个样本失败: {e}")
-                    results.append("")
+                # 为每个图像生成保存路径
+                save_path = None
+                if visualize and save_dir:
+                    import os
+                    os.makedirs(save_dir, exist_ok=True)
+                    save_path = os.path.join(save_dir, f"result_{i:04d}.png")
+
+                result = self.predict(
+                    inp,
+                    task_prompt=task_prompt,
+                    text_input=text_input,
+                    visualize=visualize,
+                    save_path=save_path
+                )
+                results.append(result)
         else:
             results = runtime.predict_batch_non_florence(
                 self.model,

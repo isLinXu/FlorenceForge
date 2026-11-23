@@ -67,15 +67,12 @@ class TestModelBackendIntegration:
         config = ModelConfig()
         from florence_forge.core.model import Florence2MultiTaskModel
 
-        model = Florence2MultiTaskModel.__new__(Florence2MultiTaskModel)
-        model.config = config
-        mock_model = MagicMock()
-        model._backend = MagicMock()
-        model._backend.model = mock_model
-        model.train()
-        mock_model.train.assert_called_once_with(True)
+        model = Florence2MultiTaskModel(config)
+        model._backend._model = torch.nn.Dropout()
         model.eval()
-        mock_model.eval.assert_called_once()
+        assert not any(module.training for module in model.modules())
+        model.train()
+        assert all(module.training for module in model.modules())
 
     def test_get_model_info_delegation(self):
         config = ModelConfig()

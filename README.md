@@ -190,7 +190,15 @@ task_scheduling_config:
   temperature: 1.0
 ```
 
-`max_steps` 一旦设置为正数，会优先于 `num_epochs` 成为训练硬上限。
+`max_steps` 以实际优化器更新计数。梯度累积期间的微批共享一个更新步。续训旧检查点时优先从 AdamW 状态恢复实际更新数，缺少该状态时按原梯度累积数估算。
+
+混合 JSONL 的每一行只载入一次。普通记录按 `prefix` 识别任务。共享前缀的任务（例如 OD 和 OD_VP）可显式写 `"task_type": "OD_VP"`。配置的 `task_weights` 决定任务采样概率。验证按原始顺序保留末批。学习率存放在 `optimization_config.learning_rate`，支持旧的顶层 `learning_rate`。同时给出时采用嵌套值，`--lr` 覆盖该值。
+
+TVP SFT 仅对显式配置了 `val_path` 的数据源做验证。顺序和并行 benchmark 的结果缓存仅在 `config.model_revision` 和 `config.dataset_revisions[数据集名]` 都指定时复用，版本标识应随权重或数据内容更新。
+
+OPD 按样本任务选择教师。开启 `allow_missing_teachers` 后，可用教师保留原来的编号。缺少对应专家的样本按剩余教师的归一化权重蒸馏，全部缺失时训练会在加载学生前报错。最后一个不足梯度累积步数的窗口按实际微批数更新。
+
+使用 DDP 时，各进程分别验证完整批次，汇总样本数和损失后共同选择最佳轮次。检查点记录历史最佳模型、验证损失和早停计数，续训会追加已有 CSV 日志。旧检查点可从同一目录的 `BEST_MODEL` 标记找回最佳轮次，旧格式缺失的早停计数从零开始。
 
 ## 🧰 命令行工具
 
@@ -215,7 +223,33 @@ accelerate launch --multi_gpu florence_forge_cli train --config config.yaml
 ```bash
 florence_forge_cli eval --model outputs/final_model --data test_data.jsonl
 florence_forge_cli eval --model outputs/final_model --data test_data.jsonl --output results.json
+
+# 在同一份留出集上比较基线和候选模型
+florence_forge_cli eval --baseline-model models/base --model outputs/final_model \
+  --data holdout.jsonl --batch-size 8 --max-samples-per-task 200 --output comparison.json
 ```
+
+每项任务按 JSONL 顺序选取前 200 条。报告记录实际样本数、样本与图片的 SHA-256 指纹，以及候选模型减去基线的指标差值。准确率的正差值和编辑距离的负差值分别表示改善。查看 `comparison.task_comparisons` 可以逐任务核对基线值、候选值和变化方向。基线为零时，相对变化为 `null`，绝对差值仍可用。
+
+在多任务检测报告中，`avg_precision` 和 `avg_mAP` 按各任务的样本数加权。`total_true_positives`、`total_false_positives` 和 `total_false_negatives` 是各检测任务的框数之和。`micro_precision`、`micro_recall` 和 `micro_f1` 由这三项总数计算。
+
+[真实案例：COCO 街景交通灯定位](docs/cases/coco_traffic_lights/README.md) 给出了同一留出集上的基线与 LoRA 原始预测、失败样例和复算命令。
+
+[交通灯与餐桌杯子的对照实验](docs/cases/grounding_followup/README.md) 比较了训练负样本、跨任务迁移，以及单任务与双任务 LoRA 在相同留出图上的召回和误报。
+
+[PaliGemma 与 Youtu-VL 实测](docs/cases/cross_backend/README.md) 在同一批 COCO 图像上比较两种基座及其双任务 LoRA，附原始生成文本、坐标换算和分数复算命令。
+
+[GroundingPI 定位与训练实验](docs/cases/groundingpi/README.md) 和 [Rex-Omni 定位与训练实验](docs/cases/rex_omni/README.md) 保存了同图微调前后的原始输出、格式失败统计和可回放指标。
+
+[WeVisOne-VL 定位与训练实验](docs/cases/wevisone/README.md) 和 [LocateAnything 定位与训练实验](docs/cases/locateanything/README.md) 提供同一测试集上的原始结果与复现命令。
+
+[召回与误报的对照实验](docs/cases/wevisone_recall/README.md) 展示了训练数据配比、学习率和双模型合并在两组 COCO 图像上的结果。
+
+[双模型合并的新样本验证](docs/cases/wevisone_fusion_validation/README.md) 记录了固定规则在 256 张新 COCO 图像上的召回、误检和不确定区间。
+
+[GroundAnything 扩散模型训练与评估](docs/cases/groundanything/README.md) 记录了原生扩散损失训练、自推测推理及逐图复算结果。
+
+评估和推理的 `--model` 可以直接指向训练导出的 `final_model`。LoRA 导出会按 `adapter_config.json` 加载基座，再恢复适配器和保存的处理器。基座权重需能从记录的位置读取。如果导出目录包含多个具名适配器，可以指定子目录，例如 `outputs/final_model/lora_OCR`。
 
 ### 推理
 

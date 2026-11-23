@@ -110,60 +110,14 @@ def test_hf_directory_inference_load_pins_model_revision(monkeypatch, tmp_path):
     ]
 
 
-def test_lora_directory_inference_load_uses_adapter_revision(monkeypatch, tmp_path):
-    model_dir = tmp_path / "lora_model"
-    model_dir.mkdir()
-    (model_dir / "adapter_config.json").write_text(
-        '{"base_model_name_or_path": "base-model", "revision": "base-rev"}',
-        encoding="utf-8",
-    )
-    created_configs = []
-    load_calls = []
+def test_inference_loader_respects_dispatch_hooks():
+    from florence_forge.deployment.inference_loading import InferenceModelLoader
 
-    class DummyModelConfig:
-        def __init__(self, **kwargs):
-            created_configs.append(kwargs)
+    class Dispatched(torch.nn.Linear):
+        hf_device_map = {"": "cpu"}
 
-    class DummyFlorence2MultiTaskModel(torch.nn.Module):
-        def __init__(self, config):
-            super().__init__()
-            self.config = config
+        def to(self, *args, **kwargs):
+            raise AssertionError("A dispatched model must stay on its assigned devices")
 
-        @classmethod
-        def load_pretrained(cls, model_identifier, config, is_peft_model=False):
-            load_calls.append({
-                "model_identifier": model_identifier,
-                "config": config,
-                "is_peft_model": is_peft_model,
-            })
-            return cls(config)
-
-    monkeypatch.setattr("florence_forge.core.model.ModelConfig", DummyModelConfig)
-    monkeypatch.setattr(
-        "florence_forge.core.model.Florence2MultiTaskModel",
-        DummyFlorence2MultiTaskModel,
-    )
-
-    engine = InferenceEngine.__new__(InferenceEngine)
-    engine.device = torch.device("cpu")
-    engine.compile_model = False
-    engine.model_revision = None
-
-    model = engine._load_model(str(model_dir))
-
-    assert isinstance(model, DummyFlorence2MultiTaskModel)
-    assert created_configs == [
-        {
-            "model_name": "base-model",
-            "device": "cpu",
-            "use_lora": False,
-            "revision": "base-rev",
-        }
-    ]
-    assert load_calls == [
-        {
-            "model_identifier": str(model_dir),
-            "config": model.config,
-            "is_peft_model": True,
-        }
-    ]
+    model = Dispatched(2, 2)
+    assert InferenceModelLoader(device=torch.device("cpu")).load(model) is model

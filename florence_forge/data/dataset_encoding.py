@@ -272,6 +272,28 @@ def encode_training_sample(
     prompt, answer = build_prompt_and_answer(sample, backend=backend)
     prompt_text = prompt or sample.prefix or get_task_prompt(sample.task_type, backend)
 
+    # A seq2seq encoder must see precisely the same source as generation.
+    # Processor-only Florence datasets are supported by the public Python API.
+    if (getattr(backend, "ARCHITECTURE_TYPE", None) == "encoder_decoder"
+            or (backend is None and "florence" in type(processor).__name__.lower())):
+        from ..core.backends.seq2seq import encode_sources, encode_target
+
+        proc = processor if processor is not None else backend.processor
+        encoded = encode_sources(proc, [image], prompt_text)
+        result = {key: value.squeeze(0) for key, value in encoded.items()
+                  if isinstance(value, torch.Tensor)}
+        if "attention_mask" not in result:
+            result["attention_mask"] = torch.ones_like(result["input_ids"])
+        labels = encode_target(proc.tokenizer, answer)
+        result.update(
+            labels=labels, reference_ids=_extract_reference_ids_from_labels(labels),
+            prompt_input_ids=result["input_ids"], prompt_attention_mask=result.get("attention_mask"),
+            prompt=prompt, answer=answer, task_type=sample.task_type,
+            weight=sample.weight, metadata=sample.metadata,
+        )
+        _maybe_add_phase_weights(result, answer, proc, sample)
+        return result
+
     backend_result = _encode_via_backend(
         backend=backend,
         image=image,

@@ -6,6 +6,7 @@
 
 from __future__ import annotations
 
+from importlib.metadata import PackageNotFoundError, distribution
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
@@ -65,6 +66,33 @@ TASK_DESCRIPTIONS: Dict[str, str] = {
     'multitask': '多任务混合训练 (CAPTION + OD + OCR + SEGMENTATION)',
     'visual_primitive': '视觉原语训练 (OD_VP + COUNT_VP + PHRASE_GROUNDING_VP)',
 }
+
+
+def resolve_task_config(path: str | Path) -> Optional[Path]:
+    """Find a user config, a checkout template or a template installed by the wheel."""
+    path = Path(path)
+    if path.is_file():
+        return path
+    if path.as_posix() not in TASK_CONFIG_MAPPING.values():
+        return None
+    checkout = Path(__file__).resolve().parents[2] / path
+    if checkout.is_file():
+        return checkout
+    try:
+        package = distribution("florence-forge")
+    except PackageNotFoundError:
+        return None
+    # pip --target places the data directory alongside the package.
+    relative = Path("share/florence-forge") / path
+    target = Path(package.locate_file(relative))
+    if target.is_file():
+        return target
+    for entry in package.files or ():
+        if entry.as_posix().endswith(f"share/florence-forge/{path.as_posix()}"):
+            installed = Path(package.locate_file(entry))
+            if installed.is_file():
+                return installed
+    return None
 
 
 def _is_supported_image_file(path: Path) -> bool:

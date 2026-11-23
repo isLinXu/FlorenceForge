@@ -14,6 +14,7 @@ import torch.multiprocessing as torch_mp
 
 from ..data.dataset import MultiTaskDataset
 from .benchmark_cache import BenchmarkCache, load_benchmark_artifact_cpu
+from .benchmark_statistics import build_dataset_result
 from .evaluator import MultiTaskEvaluator
 
 logger = logging.getLogger(__name__)
@@ -71,10 +72,8 @@ def benchmark_parallel_worker(rank: int, payload: Dict[str, Any]) -> None:
     results = {}
     for dataset_name, dataset in dataset_items:
         logger.info("GPU %s 评估数据集: %s", gpu_id, dataset_name)
-        cache_key = BenchmarkCache.make_key(
-            dataset_name,
-            "mixed",
-            {"model_name": getattr(model_copy, "model_name", "Florence2"), "gpu_id": gpu_id},
+        cache_key = cache_helper.evaluation_key(
+            dataset_name, getattr(model_copy, "model_name", "Florence2")
         )
 
         cached_result = cache_helper.load_results(cache_key)
@@ -83,7 +82,7 @@ def benchmark_parallel_worker(rank: int, payload: Dict[str, Any]) -> None:
             logger.info("GPU %s 使用缓存结果: %s", gpu_id, dataset_name)
             continue
 
-        dataset_result = evaluator.evaluate_dataset(
+        eval_results = evaluator.evaluate_dataset(
             dataset,
             batch_size=payload["config"].get("batch_size", 8),
             num_workers=payload["config"].get("num_workers", 4),
@@ -92,6 +91,7 @@ def benchmark_parallel_worker(rank: int, payload: Dict[str, Any]) -> None:
             output_dir=output_path / dataset_name,
         )
 
+        dataset_result = build_dataset_result(dataset_name, dataset, eval_results)
         cache_helper.save_results(cache_key, dataset_result)
         results[dataset_name] = dataset_result
 

@@ -9,7 +9,7 @@ import logging
 from pathlib import Path
 from typing import Any, Dict, Optional, Tuple
 
-from ._helpers import TASK_CONFIG_MAPPING
+from ._helpers import TASK_CONFIG_MAPPING, resolve_task_config
 
 logger = logging.getLogger(__name__)
 
@@ -60,17 +60,7 @@ def run_training_task(
             logger.error("❌ 必须指定任务类型或配置文件")
             return False
 
-        possible_paths = [
-            config_path,
-            Path.cwd() / config_path,
-            Path(__file__).parent.parent / config_path,
-        ]
-        actual_config_path = None
-        for path in possible_paths:
-            if path.exists():
-                actual_config_path = path
-                break
-
+        actual_config_path = resolve_task_config(config_path)
         if not actual_config_path:
             logger.error(f"❌ 找不到配置文件: {config_path}")
             return False
@@ -379,23 +369,16 @@ def _prepare_datasets(
     except ImportError:
         AutoProcessor = None
 
-    data_configs = []
-    for task in config.tasks:
-        task_type = task.upper() if task else "CAPTION"
-        if config.train_data_path:
-            data_configs.append({
-                "task_type": task_type,
-                "data_path": config.train_data_path,
-                "weight": config.task_weights.get(task, 1.0),
-            })
+    tasks = [name.upper() for name in config.tasks] or ["CAPTION"]
 
-    if not data_configs:
-        data_configs = [{
-            "task_type": "CAPTION",
-            "data_path": "./data/sample_data.jsonl",
-            "weight": 1.0,
+    def data_config(path: str) -> list[dict]:
+        return [{
+            "task_type": tasks[0], "data_path": path,
+            "record_tasks": tasks,
+            "task_weights": {k.upper(): v for k, v in config.task_weights.items()},
         }]
-        logger.warning("未配置训练数据路径，使用默认示例数据")
+
+    data_configs = data_config(config.train_data_path or "./data/sample_data.jsonl")
 
     processor = None
     if hasattr(model, "processor") and model.processor is not None:
@@ -430,19 +413,12 @@ def _prepare_datasets(
 
     val_dataset = None
     if config.val_data_path:
-        val_data_configs = []
-        for task in config.tasks:
-            task_type = task.upper() if task else "CAPTION"
-            val_data_configs.append({
-                "task_type": task_type,
-                "data_path": config.val_data_path,
-                "weight": config.task_weights.get(task, 1.0),
-            })
+        val_data_configs = data_config(config.val_data_path)
         val_image_base = _resolve_image_base_path(config, config.val_data_path)
         val_dataset = MultiTaskDataset(
             data_configs=val_data_configs,
             image_base_path=val_image_base,
-            config=config.data_settings,
+            config=config.data_settings.model_copy(update={"use_augmentation": False}),
             processor=processor,
             backend=backend,
         )

@@ -11,6 +11,7 @@ the model's ability to reason with visual primitives.
 
 from __future__ import annotations
 
+import json
 import logging
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -170,7 +171,7 @@ class TVPPipeline:
         sft_stage = self.stage_map.get("sft")
         student_checkpoint = None
         if sft_stage and sft_stage.checkpoint_dir:
-            student_checkpoint = str(Path(sft_stage.checkpoint_dir) / "final")
+            student_checkpoint = str(self._stage_checkpoint_path(sft_stage))
 
         return run_tvp_opd(
             stage.config_path,
@@ -187,9 +188,9 @@ class TVPPipeline:
         model_checkpoint = None
         ref_checkpoint = None
         if opd_stage and opd_stage.checkpoint_dir:
-            model_checkpoint = str(Path(opd_stage.checkpoint_dir) / "final")
+            model_checkpoint = str(self._stage_checkpoint_path(opd_stage))
         if sft_stage and sft_stage.checkpoint_dir:
-            ref_checkpoint = str(Path(sft_stage.checkpoint_dir) / "final")
+            ref_checkpoint = str(self._stage_checkpoint_path(sft_stage))
 
         return run_tvp_grpo(
             stage.config_path,
@@ -199,13 +200,44 @@ class TVPPipeline:
         )
 
     @staticmethod
-    def _stage_checkpoint_exists(stage: PipelineStageConfig) -> bool:
-        """Return True if a usable checkpoint already exists for *stage*."""
-        if not stage.checkpoint_dir:
-            return False
-        final_dir = Path(stage.checkpoint_dir) / "final"
-        # Accept either a HF-style config.json or a raw model.pt
-        return (final_dir / "config.json").exists() or (final_dir / "model.pt").exists()
+    def _has_checkpoint_files(directory: Path) -> bool:
+        def has_weights(name: str) -> bool:
+            file = directory / name
+            return file.is_file() and file.stat().st_size > 0
+
+        if has_weights("model.pt"):
+            return True
+        for metadata, names in (
+            ("config.json", ("model.safetensors", "pytorch_model.bin")),
+            ("adapter_config.json", ("adapter_model.safetensors", "adapter_model.bin")),
+        ):
+            if not (directory / metadata).is_file():
+                continue
+            for name in names:
+                if has_weights(name):
+                    return True
+                index = directory / f"{name}.index.json"
+                if index.is_file():
+                    try:
+                        shards = set(json.loads(index.read_text())["weight_map"].values())
+                        if shards and all(has_weights(shard) for shard in shards):
+                            return True
+                    except (KeyError, ValueError, TypeError, OSError):
+                        logger.warning("Incomplete checkpoint index at %s", index)
+        return False
+
+    @classmethod
+    def _stage_checkpoint_path(cls, stage: PipelineStageConfig) -> Path:
+        root = Path(stage.checkpoint_dir)
+        if stage.name == "sft":
+            current = root / "final_model"
+            if cls._has_checkpoint_files(current) or not cls._has_checkpoint_files(root / "final"):
+                return current
+        return root / "final"
+
+    @classmethod
+    def _stage_checkpoint_exists(cls, stage: PipelineStageConfig) -> bool:
+        return bool(stage.checkpoint_dir) and cls._has_checkpoint_files(cls._stage_checkpoint_path(stage))
 
     @staticmethod
     def _load_stage_config(stage: PipelineStageConfig) -> Dict[str, Any]:

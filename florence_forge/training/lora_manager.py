@@ -243,6 +243,8 @@ class LoRAManager:
             # 使用底层 HF 模型创建 PEFT 模型；FlorenceForge wrapper 本身不一定实现
             # PEFT 所需的 generation 私有接口。
             target_model = self._get_peft_target_model(model)
+            if self._is_forge_model_wrapper(model):
+                peft_config.revision = getattr(getattr(model, "config", None), "revision", None)
             peft_model = get_peft_model(target_model, peft_config, adapter_name=adapter_name)
             return_model = self._attach_peft_model(model, peft_model)
             

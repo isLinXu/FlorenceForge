@@ -5,14 +5,20 @@
 
 import json
 import logging
-import re
+import math
+from collections import Counter
+from copy import deepcopy
 from pathlib import Path
 from typing import Dict, Any, Optional, Union
 
 import torch
-from peft import PeftModel, get_peft_model_state_dict
-from transformers import AutoTokenizer, AutoProcessor
+from peft import PeftModel
+from peft.tuners.lora import LoraLayer
+from peft.utils.other import ModulesToSaveWrapper
 
+from ..core.adapter_checkpoint import (
+    check_full_model_destination, load_checkpoint_processor, local_adapter_dir, processor_directory,
+)
 from ..core.model import Florence2MultiTaskModel
 from ..core.config import ModelConfig
 from .lora_manager import LoRAManager
@@ -90,159 +96,186 @@ class ModelMerger:
         Returns:
             合并后的Florence2MultiTaskModel
         """
-        logger.info("开始合并LoRA权重并卸载PEFT包装器...")
-        
-        # 兼容：如果传入的是 Florence2MultiTaskModel，提取其内部 PEFT 模型
-        from ..core.model import Florence2MultiTaskModel as _Wrapper
-        original_config = None
-        original_backend_name = "florence-2"
-        
-        if isinstance(model, _Wrapper):
-            original_config = model.config
-            original_backend_name = getattr(model.config, 'backend_name', 'florence-2')
-            peft_model = model.model
-        else:
-            peft_model = model
-        
-        try:
-            # 合并并卸载PEFT模型
-            merged_hf_model = peft_model.merge_and_unload()
-            
-            # 创建新的模型配置，保留原始后端名称
-            merged_config = ModelConfig(
-                model_name=getattr(peft_model.base_model.config, 'name_or_path', 'merged_model'),
-                use_lora=False,  # 合并后的模型不需要LoRA
-                trust_remote_code=True,
-                backend_name=original_backend_name,
-            )
-            
-            # 保留原始配置中的设备/精度设置
-            if original_config is not None:
-                for attr in ("device", "torch_dtype", "device_map", "attn_implementation"):
-                    val = getattr(original_config, attr, None)
-                    if val is not None:
-                        try:
-                            setattr(merged_config, attr, val)
-                        except (AttributeError, ValueError):
-                            pass
-            
-            # 创建Florence2MultiTaskModel实例（使用正常构造函数）
-            florence_model = Florence2MultiTaskModel(merged_config)
-            # 将合并后的 HF 模型注入后端
-            florence_model._backend._model = merged_hf_model
-            florence_model.is_peft_model = False
-            
-            # 尝试加载processor
-            try:
-                florence_model.processor = AutoProcessor.from_pretrained(
-                    merged_config.model_name,
-                    trust_remote_code=True
-                )
-            except Exception as e:
-                logger.warning(f"Processor加载失败: {e}")
-                florence_model.processor = None
-            
-            # 如果指定了输出目录，保存模型
-            if output_dir is not None:
-                output_path = Path(output_dir)
-                output_path.mkdir(parents=True, exist_ok=True)
-                
-                # 使用Florence2MultiTaskModel的保存方法
-                florence_model.save_pretrained(str(output_path))
-                
-                # 保存tokenizer
+        if output_dir is not None:
+            check_full_model_destination(output_dir)
+        peft_model = model.model if isinstance(model, Florence2MultiTaskModel) else model
+        merged = self._native_merge(peft_model)
+        wrapper = self._wrap_merged(model, merged)
+        if output_dir is not None:
+            if save_processor:
+                wrapper.save_pretrained(output_dir)
+            else:
+                merged.save_pretrained(output_dir)
                 if save_tokenizer:
-                    try:
-                        tokenizer = AutoTokenizer.from_pretrained(
-                            merged_config.model_name,
-                            trust_remote_code=True
-                        )
-                        tokenizer.save_pretrained(output_path)
-                        logger.info("Tokenizer保存成功")
-                    except Exception as e:
-                        logger.warning(f"Tokenizer保存失败: {e}")
-                
-                logger.info(f"模型已保存到: {output_path}")
-            
-            logger.info("LoRA权重合并完成")
-            return florence_model
-            
-        except Exception as e:
-            logger.error(f"合并LoRA权重失败: {e}")
-            raise
-    
+                    wrapper._backend.load()
+                    wrapper.processor.tokenizer.save_pretrained(output_dir)
+        return wrapper
+
+    @staticmethod
+    def _native_merge(peft_model):
+        # An adapter on a tied input embedding or output head changes only that
+        # projection during training. Merging into its shared tensor would change both.
+        model = peft_model.get_base_model()
+        aliases = Counter(id(param) for _, param in model.named_parameters(remove_duplicate=False))
+        for layer in model.modules():
+            if isinstance(layer, LoraLayer) and aliases[id(layer.get_base_layer().weight)] > 1:
+                layer.base_layer = deepcopy(layer.base_layer)
+        return peft_model.merge_and_unload(safe_merge=True)
+
+    @staticmethod
+    def _wrap_merged(source, merged):
+        if isinstance(source, Florence2MultiTaskModel):
+            wrapper = source
+            wrapper.config = wrapper.config.model_copy(update={"use_lora": False})
+            wrapper._backend.config = wrapper._backend.config.model_copy(update={"use_lora": False})
+        else:
+            config = ModelConfig(model_name=merged.config.name_or_path, use_lora=False,
+                                 device=str(next(merged.parameters()).device))
+            wrapper = Florence2MultiTaskModel(config)
+            wrapper._backend._device = config.device
+            wrapper._backend._dtype = next(merged.parameters()).dtype
+            wrapper._backend.load_processor()
+        wrapper._backend._model = merged
+        wrapper.is_peft_model = wrapper._backend.is_peft_model = False
+        # Fully trained output heads can diverge from an originally tied embedding.
+        # Transformers would tie them again on reload unless the config reflects this.
+        inp, out = merged.get_input_embeddings(), merged.get_output_embeddings()
+        if (inp is not None and out is not None and inp.weight is not out.weight
+                and inp.weight.data_ptr() != out.weight.data_ptr()):
+            merged.config.tie_word_embeddings = False
+            text_config = getattr(merged.config, "text_config", None)
+            if text_config is not None:
+                text_config.tie_word_embeddings = False
+        return wrapper
+
+    @staticmethod
+    def _weights(names, weights):
+        if not names:
+            raise ValueError("No adapters to merge")
+        supplied = weights or {}
+        extra = supplied.keys() - set(names)
+        if extra:
+            raise ValueError(f"Unknown adapter weights: {sorted(extra)}")
+        result = {name: float(supplied.get(name, 1.0)) for name in names}
+        if not all(math.isfinite(value) for value in result.values()):
+            raise ValueError("Adapter weights must be finite")
+        return result
+
+    @staticmethod
+    @torch.no_grad()
+    def _weighted_state(base, variants):
+        """Accumulate independent deltas, allocating scratch tensors only for changed keys."""
+        reference = base.state_dict()
+        changed = {}
+        for weight, variant in variants:
+            values = variant.state_dict()
+            if values.keys() != reference.keys():
+                raise ValueError("Adapter and base state dictionaries have different keys")
+            for key, original in reference.items():
+                value = values[key]
+                if value.shape != original.shape:
+                    raise ValueError(f"Adapter shape mismatch for {key}: {value.shape} vs {original.shape}")
+                if torch.equal(value, original):
+                    continue
+                dtype = torch.float64 if original.dtype == torch.float64 or not original.is_floating_point() else torch.float32
+                if key not in changed:
+                    changed[key] = original.to(dtype=dtype, copy=True)
+                changed[key].add_(value.to(dtype) - original.to(dtype), alpha=weight)
+            del variant, values
+        for key, value in changed.items():
+            if not torch.isfinite(value).all() or (
+                reference[key].is_floating_point() and not torch.isfinite(value.to(reference[key].dtype)).all()
+            ):
+                raise ValueError(f"Non-finite merged value for {key}")
+            if not reference[key].is_floating_point() and not torch.equal(value, value.round()):
+                raise ValueError(f"Fractional merged value for integer buffer {key}")
+        return {**reference, **changed}
+
     def merge_multiple_adapters(
         self,
         base_model: Florence2MultiTaskModel,
         adapter_paths: Dict[str, Union[str, Path]],
         weights: Optional[Dict[str, float]] = None,
-        output_dir: Union[str, Path] = "./merged_model"
+        output_dir: Union[str, Path] = "./merged_model",
     ) -> Florence2MultiTaskModel:
-        """合并多个LoRA适配器
-        
-        Args:
-            base_model: 基础模型
-            adapter_paths: 适配器路径字典 {task_name: path}
-            weights: 各适配器权重 {task_name: weight}
-            output_dir: 输出目录
-            
-        Returns:
-            合并后的模型
-        """
-        logger.info(f"开始合并多个适配器: {list(adapter_paths.keys())}")
-        
-        if weights is None:
-            weights = {task: 1.0 for task in adapter_paths.keys()}
-        
-        try:
-            # 加载所有适配器的权重
-            all_adapter_weights = {}
-            
-            for task_name, adapter_path in adapter_paths.items():
-                # 加载适配器
-                peft_model = PeftModel.from_pretrained(base_model, adapter_path)
-                adapter_weights = get_peft_model_state_dict(peft_model)
-                
-                # 应用权重
-                task_weight = weights.get(task_name, 1.0)
-                weighted_weights = {
-                    k: v * task_weight for k, v in adapter_weights.items()
-                }
-                
-                # 累加权重
-                for key, value in weighted_weights.items():
-                    if key in all_adapter_weights:
-                        all_adapter_weights[key] += value
-                    else:
-                        all_adapter_weights[key] = value
-            
-            # 创建合并后的模型
-            merged_model = self._create_merged_model(
-                base_model, all_adapter_weights, "weighted"
-            )
-            
-            # 保存合并后的模型
-            output_path = Path(output_dir)
-            output_path.mkdir(parents=True, exist_ok=True)
-            merged_model.save_pretrained(output_path)
-            
-            # 保存合并信息
-            merge_info = {
-                'merged_adapters': list(adapter_paths.keys()),
-                'adapter_weights': weights,
-                'merge_strategy': 'weighted_sum',
-                'total_adapters': len(adapter_paths)
-            }
-            
-            with open(output_path / 'multi_adapter_merge_info.json', 'w', encoding='utf-8') as f:
-                json.dump(merge_info, f, indent=2, ensure_ascii=False)
-            
-            logger.info(f"多适配器合并完成，保存到: {output_path}")
-            return merged_model
-            
-        except Exception as e:
-            logger.error(f"多适配器合并失败: {e}")
-            raise
+        """Merge saved adapters as independent deltas relative to the supplied base."""
+        weights = self._weights(adapter_paths, weights)
+        if base_model.is_peft_model:
+            raise ValueError("merge_multiple_adapters requires an unadapted base model")
+        result = deepcopy(base_model)
+        if result._backend._model is None:
+            result._backend.load()
+        reference = result.model
+        paths = {name: local_adapter_dir(Path(path)) or path for name, path in adapter_paths.items()}
+
+        selected = [name for name, weight in weights.items() if weight != 0]
+        unit = len(selected) == 1 and weights[selected[0]] == 1
+        if selected and not unit and getattr(reference, "is_quantized", False):
+            raise ValueError("Weighted merging requires floating-point base weights. Merge before quantization.")
+        self._restore_merge_processor(result, adapter_paths, paths, selected, unit)
+
+        def variants():
+            for name, path in paths.items():
+                if weights[name] != 0:
+                    candidate = deepcopy(reference)
+                    if candidate.dtype in (torch.float16, torch.bfloat16):
+                        candidate.float()
+                    peft = PeftModel.from_pretrained(candidate, str(path))
+                    del candidate
+                    yield weights[name], self._native_merge(peft)
+                    del peft
+
+        # A single unit-weight adapter can be merged directly into the private copy.
+        if unit:
+            peft = PeftModel.from_pretrained(reference, str(paths[selected[0]]))
+            merged = self._native_merge(peft)
+        else:
+            merged = reference
+            state = self._weighted_state(reference, variants())
+            self._load_merged_state(merged, state)
+        result = self._wrap_merged(result, merged)
+        output_path = Path(output_dir)
+        result.save_pretrained(output_path)
+        merge_info = {"merged_adapters": list(paths), "adapter_weights": weights,
+                      "merge_strategy": "weighted_sum", "total_adapters": len(paths)}
+        (output_path / "multi_adapter_merge_info.json").write_text(
+            json.dumps(merge_info, indent=2, ensure_ascii=False), encoding="utf-8")
+        return result
+
+    @staticmethod
+    def _restore_merge_processor(result, roots, paths, selected, unit):
+        directories = {processor_directory(Path(roots[name]), Path(paths[name]))
+                       if Path(paths[name]).is_dir() else None for name in selected}
+        if not directories or directories == {None}:
+            return
+        backend = result._backend
+        original = backend._processor
+        signature = None
+        for directory in sorted(directories, key=str):
+            backend._processor = deepcopy(original)
+            tok = load_checkpoint_processor(backend, directory)
+            image_processor = getattr(backend._processor, "image_processor", None)
+            current = (tok.get_vocab() if tok is not None else None,
+                       getattr(tok, "special_tokens_map", None), getattr(tok, "padding_side", None),
+                       getattr(tok, "model_max_length", None),
+                       image_processor.to_dict() if image_processor is not None else None)
+            if signature is not None and signature != current:
+                raise ValueError("Cannot merge adapters with different tokenizers or image preprocessing")
+            signature = current
+        if tok is not None and len(tok) > result.model.get_input_embeddings().num_embeddings:
+            if not unit:
+                raise ValueError("Weighted merging of an expanded vocabulary requires a base with matching embeddings")
+            result.model.resize_token_embeddings(len(tok))
+
+    @staticmethod
+    def _load_merged_state(model, state):
+        inp, out = model.get_input_embeddings(), model.get_output_embeddings()
+        if inp is not None and out is not None and inp.weight is out.weight:
+            names = {id(module): name for name, module in model.named_modules()}
+            a, b = (state[f"{names[id(module)]}.weight"] for module in (inp, out))
+            if not torch.equal(a, b):
+                out.weight = torch.nn.Parameter(out.weight.detach().clone(), requires_grad=out.weight.requires_grad)
+        model.load_state_dict(state)
 
     @staticmethod
     def apply_weight_delta(
@@ -257,90 +290,6 @@ class ModelMerger:
                 continue
             state[key] = state[key] + delta * scaling_factor
         model.load_state_dict(state)
-    
-    def _create_merged_model(
-        self,
-        base_model: Florence2MultiTaskModel,
-        lora_weights: Dict[str, torch.Tensor],
-        merge_strategy: str
-    ) -> Florence2MultiTaskModel:
-        """创建合并后的模型
-        
-        Args:
-            base_model: 基础模型
-            lora_weights: LoRA权重字典
-            merge_strategy: 合并策略
-            
-        Returns:
-            合并后的模型
-        """
-        try:
-            # 创建新的模型配置，禁用LoRA以避免冲突
-            merged_config = ModelConfig(
-                model_name=base_model.config.model_name,
-                use_lora=False,  # 合并后的模型不需要LoRA
-                trust_remote_code=base_model.config.trust_remote_code,
-                device=base_model.config.device if hasattr(base_model.config, 'device') else 'auto'
-            )
-            
-            # 创建新的模型实例
-            merged_model = Florence2MultiTaskModel(merged_config)
-            
-            # 获取基础模型的实际模型（可能是PeftModel包装的）
-            if hasattr(base_model.model, 'base_model'):
-                # 如果是PEFT模型，获取基础模型
-                base_state_dict = base_model.model.base_model.state_dict()
-            else:
-                base_state_dict = base_model.model.state_dict()
-            
-            # 加载基础权重
-            merged_model.model.load_state_dict(base_state_dict, strict=False)
-            
-            # 合并LoRA权重（内联实现，替代旧的 _linear_merge / _weighted_merge）
-            merged_state = merged_model.model.state_dict()
-            merged_count = 0
-            
-            lora_pairs: Dict[str, Dict[str, torch.Tensor]] = {}
-            for key, tensor in lora_weights.items():
-                # 解析 PEFT 键名: base_model.model.xxx.lora_A/B.weight
-                match = re.match(r'^(?:base_model\.)?(?:model\.)?(.*)\.lora_(A|B)\.weight$', key)
-                if match:
-                    base_key = f"{match.group(1)}.weight"
-                    lora_type = match.group(2)
-                    lora_pairs.setdefault(base_key, {})[lora_type] = tensor
-            
-            # 尝试从 peft_config 获取正确的 scaling 因子
-            scaling = 1.0
-            if hasattr(base_model.model, 'peft_config') and base_model.model.peft_config:
-                first_cfg = next(iter(base_model.model.peft_config.values()))
-                if hasattr(first_cfg, 'r') and hasattr(first_cfg, 'lora_alpha'):
-                    r = first_cfg.r
-                    lora_alpha = first_cfg.lora_alpha
-                    if r > 0:
-                        scaling = lora_alpha / r
-            
-            for base_key, pair in lora_pairs.items():
-                if base_key not in merged_state:
-                    logger.debug(f"合并跳过（基础模型无对应键）: {base_key}")
-                    continue
-                if "A" not in pair or "B" not in pair:
-                    logger.debug(f"合并跳过（缺少 A/B 配对）: {base_key}")
-                    continue
-                delta = pair["B"] @ pair["A"] * scaling
-                merged_state[base_key] = merged_state[base_key] + delta
-                merged_count += 1
-            
-            if merged_count == 0:
-                logger.warning("合并未匹配任何LoRA权重，建议检查键名格式")
-            else:
-                logger.info(f"模型合并完成，策略: {merge_strategy}，合并了 {merged_count} 个权重")
-            
-            merged_model.model.load_state_dict(merged_state, strict=False)
-            return merged_model
-            
-        except Exception as e:
-            logger.error(f"创建合并模型失败: {e}")
-            raise
     
     def export_merged_model(
         self,
@@ -364,17 +313,8 @@ class ModelMerger:
         
         try:
             if export_format == "pytorch":
-                # 使用Florence2MultiTaskModel的保存方法
-                try:
-                    merged_model.save_pretrained(output_path)
-                    logger.info(f"PyTorch模型已保存到 {output_path}")
-                except Exception as e:
-                    logger.error(f"保存PyTorch模型失败: {e}")
-                    # 备用方案：直接保存模型状态字典
-                    model_path = output_path / "pytorch_model.bin"
-                    torch.save(merged_model.model.state_dict(), model_path)
-                    logger.info(f"使用备用方案保存模型状态字典到 {model_path}")
-                
+                merged_model.save_pretrained(output_path)
+
             elif export_format == "onnx":
                 # 导出ONNX格式
                 self._export_onnx(merged_model, output_path)
@@ -622,51 +562,71 @@ class ModelMerger:
         Returns:
             合并后的模型
         """
-        try:
-            from ..core.model import Florence2MultiTaskModel as _Wrapper
+        wrapped = isinstance(peft_model, Florence2MultiTaskModel)
+        tuner = peft_model.model if wrapped else peft_model
+        weights = self._weights(tuner.peft_config, adapter_weights)
+        # Exporting must leave the trainer's live adapters and optimizer references intact.
+        source = deepcopy(peft_model)
+        peft = source.model if wrapped else source
+        selected = [name for name, weight in weights.items() if weight != 0]
+        if len(weights) == 1 and selected and weights[selected[0]] == 1:
+            return self.merge_and_unload(source)
 
-            if isinstance(peft_model, _Wrapper):
-                peft_model = peft_model.model
+        # Blend at the level of each adapted layer; different ranks and per-layer
+        # scalings are resolved by PEFT before applying the user-supplied weights.
+        model = peft.get_base_model()
+        self._merge_children(model, weights, selected)
+        return self._wrap_merged(source, model)
 
-            # 获取所有适配器名称
-            adapter_names = list(peft_model.peft_config.keys())
-            
-            if not adapter_names:
-                logger.warning("没有找到适配器，返回基础模型")
-                return peft_model.base_model
-            
-            # 如果只有一个适配器，直接合并
-            if len(adapter_names) == 1:
-                return self.merge_and_unload(peft_model)
-            
-            # 多适配器合并
-            if adapter_weights is None:
-                adapter_weights = {name: 1.0 for name in adapter_names}
-            
-            # 获取所有适配器权重
-            all_weights = {}
-            for adapter_name in adapter_names:
-                peft_model.set_adapter(adapter_name)
-                adapter_state = get_peft_model_state_dict(peft_model)
-                weight = adapter_weights.get(adapter_name, 1.0)
-                
-                for key, value in adapter_state.items():
-                    if key in all_weights:
-                        all_weights[key] += value * weight
-                    else:
-                        all_weights[key] = value * weight
-            
-            # 创建合并后的模型
-            merged_model = self._create_merged_model(
-                peft_model.base_model, all_weights, "weighted"
-            )
-            
-            return merged_model
-            
-        except Exception as e:
-            logger.error(f"合并所有适配器失败: {e}")
-            raise
-    
+    def _merge_children(self, parent, weights, selected):
+        for name, layer in parent.named_children():
+            if isinstance(layer, ModulesToSaveWrapper):
+                base = deepcopy(layer.original_module)
+                variants = ((weights[name], layer.modules_to_save[name]) for name in selected
+                            if name in layer.modules_to_save)
+                base.load_state_dict(self._weighted_state(base, variants))
+            elif isinstance(layer, LoraLayer):
+                if layer.merged:
+                    layer.unmerge()
+                base = self._weighted_lora_layer(layer, weights)
+            else:
+                self._merge_children(layer, weights, selected)
+                continue
+            setattr(parent, name, base)
+
+    @torch.no_grad()
+    def _weighted_lora_layer(self, layer, weights):
+        base = deepcopy(layer.get_base_layer())
+        names = [name for name in weights if weights[name] and name in layer.scaling]
+        if names and not torch.is_floating_point(base.weight):
+            raise ValueError("Weighted merging requires floating-point LoRA weights. Merge before quantization.")
+        ordinary_lora = all(not getattr(layer, "use_dora", {}).get(name)
+                            and not getattr(layer, "lora_bias", {}).get(name) for name in names)
+        if not names:
+            return base
+        if ordinary_lora:
+            # PEFT supplies the scaled, correctly oriented delta for linear, convolution
+            # and embedding layers. Accumulate before rounding back to the storage dtype.
+            dtype = torch.promote_types(base.weight.dtype, torch.float32)
+            value = base.weight.to(dtype=dtype, copy=True)
+            for name in names:
+                value.add_(layer.get_delta_weight(name).to(dtype), alpha=weights[name])
+            value = value.to(base.weight.dtype)
+            if not torch.isfinite(value).all():
+                raise ValueError("Non-finite merged LoRA weight")
+            base.weight.copy_(value)
+        else:
+            base.load_state_dict(self._weighted_state(base, self._layer_variants(layer, weights)))
+        return base
+
+    @staticmethod
+    def _layer_variants(layer, weights):
+        for name, weight in weights.items():
+            if weight and name in layer.scaling:
+                one = deepcopy(layer)
+                one.merge(safe_merge=True, adapter_names=[name])
+                yield weight, one.get_base_layer()
+
     def validate_merged_model(
         self,
         merged_model: Florence2MultiTaskModel,

@@ -72,6 +72,10 @@ class MultiTaskDataset(Dataset):
         self.collate_fn = Florence2Collator(pad_token_id=self._get_pad_token_id())
 
         # 延迟加载索引: List[(data_path, line_number, task_type, weight)]
+        self._index_image_roots = {
+            cfg["data_path"]: Path(cfg["image_root"])
+            for cfg in self.data_configs if cfg.get("image_root")
+        }
         self._sample_index: List[Tuple[str, int, str, float]] = []
         # 文件偏移量缓存: {idx: (data_path, byte_offset, line_number, task_type, weight)}
         # 用 dict 实现 O(1) 随机访问，避免每次重新扫描文件
@@ -210,8 +214,9 @@ class MultiTaskDataset(Dataset):
                 raise ValueError(f"配置 {i} 缺少 data_path 字段")
             
             task_type = config["task_type"]
-            if not validate_task_name(task_type):
-                raise ValueError(f"未知任务类型: {task_type}")
+            for name in config.get("record_tasks") or [task_type]:
+                if not validate_task_name(name):
+                    raise ValueError(f"未知任务类型: {name}")
             
             data_path = Path(config["data_path"])
             if not data_path.exists():
@@ -242,8 +247,10 @@ class MultiTaskDataset(Dataset):
                 self.samples,
                 task_type=task_type,
                 data_path=data_path,
-                image_base_path=self.image_base_path,
+                image_base_path=Path(config.get("image_root", self.image_base_path)),
                 weight=weight,
+                record_tasks=config.get("record_tasks"),
+                weights=config.get("task_weights"),
                 max_samples=getattr(self.config, "max_samples_per_task", None),
             )
             task_counts[task_type] += samples_loaded
@@ -267,6 +274,8 @@ class MultiTaskDataset(Dataset):
                 task_type=task_type,
                 data_path=data_path,
                 weight=weight,
+                record_tasks=config.get("record_tasks"),
+                weights=config.get("task_weights"),
                 max_samples=max_samples,
             )
             task_counts[task_type] += loaded
@@ -280,12 +289,20 @@ class MultiTaskDataset(Dataset):
         return dataset_io.load_jsonl_sample_by_index(
             self._sample_index,
             self._sample_offset_cache,
-            self.image_base_path,
+            self._index_image_roots.get(self._sample_index[idx][0], self.image_base_path),
             idx,
         )
 
     def _calculate_task_weights(self) -> None:
         """计算任务权重以实现平衡采样"""
+        explicit = {}
+        for cfg in self.data_configs:
+            if "weight" in cfg:
+                explicit[cfg["task_type"]] = cfg["weight"]
+            explicit.update(cfg.get("task_weights", {}))
+        if explicit:
+            self.task_weights.update(explicit)
+            return
         if not getattr(self.config, 'use_balanced_sampling', False):
             return
 
@@ -688,6 +705,7 @@ class MultiTaskDataset(Dataset):
         # 配置级属性（与源共享，不重新加载数据）
         subset.data_configs = source.data_configs
         subset.image_base_path = source.image_base_path
+        subset._index_image_roots = getattr(source, "_index_image_roots", {})
         subset.config = source.config
         subset.processor = source.processor
         subset.backend = source.backend

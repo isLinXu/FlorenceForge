@@ -120,6 +120,7 @@ class MultiTaskTrainer:
         self.csv_writer = None
 
         self.current_epoch = 0
+        self.completed_epochs = 0
         self.global_step = 0
         self.best_metric = float("inf")
         self._resume_checkpoint_path: Optional[Path] = None
@@ -202,7 +203,8 @@ class MultiTaskTrainer:
         self.gradient_optimizer.enable_gradient_checkpointing()
         self.gradient_optimizer.disable_kv_cache_for_training()
         self._setup_optimizer()
-        self._setup_lr_scheduler()
+        if getattr(self.accelerator, "distributed_type", None) in ("FSDP", "DEEPSPEED", "MEGATRON_LM"):
+            self._setup_lr_scheduler()
 
         if getattr(self.config, "use_task_scheduler", False):
             task_types = list(getattr(self.train_dataset, "task_indices", {}).keys())
@@ -221,9 +223,23 @@ class MultiTaskTrainer:
         self.model, self.optimizer, self.train_dataloader = self.accelerator.prepare(
             self.model, self.optimizer, self.train_dataloader
         )
-        if self.val_dataloader is not None:
+        if isinstance(self.model, torch.nn.parallel.DistributedDataParallel) and self.val_dataset is not None:
+            # Keep each original validation batch intact. Ranks can receive zero batches.
+            world = self.accelerator.num_processes
+            rank = self.accelerator.process_index
+            batch_size = self.config.data_settings.batch_size
+            batches = len(self.val_dataloader)
+            start = (batches * rank // world) * batch_size
+            end = min(len(self.val_dataset), (batches * (rank + 1) // world) * batch_size)
+            self.val_dataloader = self._validation_loader(sampler=range(start, end))
+        elif self.val_dataloader is not None and getattr(self.accelerator, "num_processes", 1) == 1:
             self.val_dataloader = self.accelerator.prepare(self.val_dataloader)
-        self.lr_scheduler = self.accelerator.prepare(self.lr_scheduler)
+        # Budget from per-rank batches. DDP shares one optimizer-update clock
+        # across ranks, so its scheduler must advance exactly once per update.
+        if self.lr_scheduler is None:
+            self._setup_lr_scheduler()
+        if not isinstance(self.model, torch.nn.parallel.DistributedDataParallel):
+            self.lr_scheduler = self.accelerator.prepare(self.lr_scheduler)
 
         # LoRA and Accelerate may both replace the model object. Never leave the
         # training loop, checkpoint manager or validators holding a stale model.
@@ -270,20 +286,24 @@ class MultiTaskTrainer:
         pin_memory = bool(data.pin_memory and device_type == "cuda")
         self.train_dataloader = TaskDataLoader(
             dataset=self.train_dataset,
+            config=data, shard_sampler=False,
             batch_size=data.batch_size,
             shuffle=data.shuffle,
             num_workers=data.num_workers,
             pin_memory=pin_memory,
             drop_last=data.drop_last,
-        )
+        ).get_dataloader()
         if self.val_dataset is not None:
-            self.val_dataloader = TaskDataLoader(
-                dataset=self.val_dataset,
-                batch_size=data.batch_size,
-                shuffle=False,
-                num_workers=data.num_workers,
-                pin_memory=pin_memory,
-            )
+            self.val_dataloader = self._validation_loader()
+
+    def _validation_loader(self, sampler=None):
+        data = self.config.data_settings
+        return TaskDataLoader(
+            dataset=self.val_dataset, config=data, sampling_strategy="sequential",
+            batch_size=data.batch_size, num_workers=data.num_workers, drop_last=False,
+            pin_memory=bool(data.pin_memory and self.device_config.device_type == "cuda"),
+            sampler=sampler,
+        ).get_dataloader()
 
     def _setup_optimizer(self) -> None:
         no_decay = ["bias", "LayerNorm.weight", "layer_norm.weight"]
@@ -332,15 +352,17 @@ class MultiTaskTrainer:
         )
 
     def _init_csv_logger(self) -> None:
-        if not self.config.logging_dir:
+        if not self.config.logging_dir or not getattr(self.accelerator, "is_main_process", True):
             return
         log_dir = Path(self.config.logging_dir)
         log_dir.mkdir(parents=True, exist_ok=True)
         csv_path = log_dir / "training_metrics.csv"
-        self.csv_file = open(csv_path, "w", newline="", encoding="utf-8")
+        append = self.completed_epochs > 0 and csv_path.is_file() and csv_path.stat().st_size > 0
+        self.csv_file = open(csv_path, "a" if append else "w", newline="", encoding="utf-8")
         fieldnames = ["epoch", "step", "loss", "learning_rate", "val_loss"]
         self.csv_writer = csv.DictWriter(self.csv_file, fieldnames=fieldnames)
-        self.csv_writer.writeheader()
+        if not append:
+            self.csv_writer.writeheader()
 
     def train(self) -> Dict[str, Any]:
         training_start_time = time.perf_counter()
@@ -362,7 +384,11 @@ class MultiTaskTrainer:
 
         try:
             for epoch in range(self.current_epoch, self.config.num_epochs):
+                if self.training_loop._max_steps_reached():
+                    break
                 self.current_epoch = epoch
+                if hasattr(self.train_dataloader, "set_epoch"):
+                    self.train_dataloader.set_epoch(epoch)
                 train_metrics = self.training_loop.train_epoch(
                     train_dataloader=self.train_dataloader,
                     optimizer=self.optimizer,
@@ -371,6 +397,9 @@ class MultiTaskTrainer:
                     gradient_validator=self.gradient_validator,
                     memory_monitor=self.memory_monitor,
                 )
+
+                if train_metrics.get("optimizer_updates") == 0:
+                    raise ValueError("Training epoch completed without an optimizer update; check batch size, labels and gradients")
 
                 val_metrics = None
                 if self.val_dataloader is not None:
@@ -410,7 +439,11 @@ class MultiTaskTrainer:
                     if is_best:
                         self.best_metric = val_metrics["val_loss"]
 
+                stop_early = bool(val_metrics and self.config.early_stopping_patience > 0
+                                  and self.training_loop.should_early_stop(
+                                      val_metrics["val_loss"], self.config.early_stopping_patience))
                 self.global_step = self.training_loop.global_step
+                self.completed_epochs = epoch + 1
                 self.checkpoint_manager.save_checkpoint(
                     epoch=epoch,
                     optimizer=self.optimizer,
@@ -420,30 +453,31 @@ class MultiTaskTrainer:
                     async_save=self.config.async_checkpoint,
                     lora_manager=self.lora_manager,
                     global_step=self.training_loop.global_step,
+                    patience_counter=self.training_loop.patience_counter,
                 )
 
-                if val_metrics and self.config.early_stopping_patience > 0:
-                    if self.training_loop.should_early_stop(
-                        current_metric=val_metrics.get("val_loss", float("inf")),
-                        patience=self.config.early_stopping_patience,
-                    ):
-                        logger.info("触发早停")
-                        break
+                if stop_early:
+                    logger.info("触发早停")
+                    break
 
                 if self.training_loop._max_steps_reached():
                     logger.info("已达到 max_steps=%s，停止训练", self.config.max_steps)
                     break
-        finally:
-            if self.callback_manager:
-                self.callback_manager.on_train_end()
             # The best marker is written by the save worker; wait before looking
             # it up or restoring the best checkpoint.
             self.checkpoint_manager._wait_for_pending_save()
+            if isinstance(self.model, torch.nn.parallel.DistributedDataParallel):
+                self.accelerator.wait_for_everyone()
             self._maybe_restore_best_model()
             self.checkpoint_manager.save_final_model(
                 merge_lora=self.config.use_lora,
                 lora_manager=self.lora_manager,
             )
+            if isinstance(self.model, torch.nn.parallel.DistributedDataParallel):
+                self.accelerator.wait_for_everyone()
+        finally:
+            if self.callback_manager:
+                self.callback_manager.on_train_end()
             self._cleanup()
 
         if self._should_emit_console_log():
@@ -499,7 +533,7 @@ class MultiTaskTrainer:
 
     def _get_training_summary(self) -> Dict[str, Any]:
         summary = {
-            "total_epochs": self.current_epoch + 1,
+            "total_epochs": self.completed_epochs,
             "global_steps": self.training_loop.global_step,
             "best_metric": self.best_metric,
             "best_checkpoint": (
@@ -522,16 +556,11 @@ class MultiTaskTrainer:
         if not getattr(self.config, "load_best_model_at_end", False):
             return
         best_path = self.checkpoint_manager.get_best_checkpoint_path()
-        if not best_path or not Path(best_path).exists():
+        if best_path is None:
             return
-        try:
-            self.checkpoint_manager.load_checkpoint(
-                checkpoint_path=best_path,
-                optimizer=None,
-                lr_scheduler=None,
-            )
-        except Exception as exc:
-            logger.warning("恢复最佳检查点失败: %s", exc)
+        self.checkpoint_manager.load_checkpoint(
+            checkpoint_path=best_path, optimizer=None, lr_scheduler=None,
+        )
 
     def _cleanup(self) -> None:
         if self.csv_file:
@@ -563,28 +592,24 @@ class MultiTaskTrainer:
         # Checkpoints are written after an epoch completes, so resume at the
         # following epoch rather than repeating the saved one.
         self.current_epoch = int(metadata.get("epoch", -1)) + 1
+        self.completed_epochs = self.current_epoch
         self.global_step = int(metadata.get("global_step", 0))
         self.training_loop.global_step = self.global_step
-        metrics = metadata.get("metrics", {})
-        if "val_loss" in metrics:
-            self.best_metric = float(metrics["val_loss"])
-            self.training_loop.best_metric = self.best_metric
+        self.best_metric = metadata.get("selection_state", {}).get(
+            "best_metric", metadata.get("metrics", {}).get("val_loss", float("inf"))
+        )
+        self.training_loop.best_metric = self.best_metric
 
     def save_merged_model(self, output_dir: Union[str, Path]) -> None:
         if self.model_merger is None:
             logger.warning("模型合并器未初始化")
             return
-        output_dir = Path(output_dir)
-        output_dir.mkdir(parents=True, exist_ok=True)
+        if self.accelerator is not None and not self.accelerator.is_main_process:
+            return
         model_to_merge = (
             self.accelerator.unwrap_model(self.model)
             if self.accelerator is not None
             else self.model
         )
         merged_model = self.model_merger.merge_all_adapters(model_to_merge)
-        if self.accelerator is not None:
-            self.accelerator.save_model(merged_model, output_dir)
-        elif hasattr(merged_model, "save_pretrained"):
-            merged_model.save_pretrained(output_dir)
-        else:
-            torch.save(merged_model.state_dict(), output_dir / "pytorch_model.bin")
+        merged_model.save_pretrained(output_dir)

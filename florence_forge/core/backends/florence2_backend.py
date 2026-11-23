@@ -27,6 +27,7 @@ from .base_vlm import (
 )
 
 # 核心任务注册表为必需依赖；缺失则属于安装包损坏，直接抛错而非静默回退。
+from .seq2seq import encode_sources, encode_target
 from ..tasks import FLORENCE2_TASKS, get_task_config
 
 logger = logging.getLogger(__name__)
@@ -216,150 +217,33 @@ class Florence2Backend(BaseVLMBackend):
         return {"is_peft_model": self.is_peft_model}
 
     # ------------------------------------------------------------------
-    # 3. 训练编码（Florence-2 特有：task token 必须独占 text）
+    # 3. Encoder-decoder training
     # ------------------------------------------------------------------
 
-    def encode_with_task(
-        self,
-        images: List[Any],
-        task_name: str,
-        text_input: Optional[str] = None,
-        return_tensors: str = "pt",
-        **kwargs,
-    ) -> Dict[str, torch.Tensor]:
-        """Florence-2 专用：task token 必须作为 text 唯一内容送入 processor。
-
-        Microsoft 官方 processing_florence2.py L147 硬断言：
-            assert _text == task_token, "Task token <X> should be the only token in the text."
-
-        因此训练时不能简单拼接 "<CAPTION> A dummy ..."，必须：
-          1. processor(text=task_token, images=...) 取得视觉编码 + task prompt token
-          2. tokenizer(answer) 取得答案 token（不再走 processor，避免图像重复编码）
-          3. 在数据集层把两段 token 拼接，并用 prepare_labels 屏蔽前半段
-        """
+    def encode(self, images, text, return_tensors="pt", **kwargs):
         self.load()
+        inputs = encode_sources(self.processor, images, text, return_tensors, **kwargs)
+        return self._move_tensors_to_device(dict(inputs))
 
+    def encode_with_task(
+        self, images: List[Any], task_name: str, text_input: Optional[str] = None,
+        return_tensors: str = "pt", *, prompt: Optional[str] = None, **kwargs,
+    ) -> Dict[str, torch.Tensor]:
+        """Encode the source once. The optional training answer is decoder-only."""
+        images = images if isinstance(images, list) else [images]
         if not images:
-            raise ValueError("encode_with_task 需要至少一张图像")
-        if not isinstance(images, list):
-            images = [images]
+            raise ValueError("At least one image is required")
+        source = self.get_task_prompt(task_name) if prompt is None else prompt
+        encoded = self.encode(images=images, text=[source] * len(images),
+                              return_tensors=return_tensors, **kwargs)
+        if text_input is not None:
+            labels = encode_target(self.processor.tokenizer, text_input)
+            encoded["labels"] = labels.to(encoded["input_ids"].device).expand(len(images), -1)
+        return encoded
 
-        prompt = self.get_task_prompt(task_name)
-
-        # 1) 用 processor 编码 "纯 task token + image"
-        prompt_encoded = self.processor(
-            text=[prompt] * len(images),
-            images=images,
-            return_tensors=return_tensors,
-        )
-
-        # 2) 如果给了答案文本，单独用 tokenizer 编码并拼接 token ids
-        if text_input:
-            tokenizer = getattr(self.processor, "tokenizer", None)
-            if tokenizer is None:
-                raise RuntimeError("Florence-2 processor 未暴露 tokenizer，无法拼接 answer token")
-
-            # add_special_tokens=False 避免重复插入 <s>/</s>
-            answer_encoded = tokenizer(
-                [text_input] * len(images),
-                add_special_tokens=False,
-                return_tensors=return_tensors,
-                padding=False,
-            )
-
-            prompt_ids = prompt_encoded["input_ids"]
-            prompt_mask = prompt_encoded.get("attention_mask")
-            answer_ids = answer_encoded["input_ids"]
-            answer_mask = answer_encoded.get("attention_mask")
-
-            # 兼容 prompt 末尾的 </s>：先剥离，再拼 answer，最后补 </s>
-            eos_id = getattr(tokenizer, "eos_token_id", None)
-            new_input_ids = []
-            new_attn_mask = []
-            for i in range(prompt_ids.shape[0]):
-                p_ids = prompt_ids[i]
-                a_ids = answer_ids[i] if answer_ids.dim() == 2 else answer_ids
-                if eos_id is not None and p_ids.numel() > 0 and int(p_ids[-1]) == int(eos_id):
-                    p_ids = p_ids[:-1]
-                merged = torch.cat([p_ids, a_ids], dim=0)
-                if eos_id is not None:
-                    merged = torch.cat([merged, torch.tensor([eos_id], dtype=merged.dtype)], dim=0)
-                new_input_ids.append(merged)
-
-                if prompt_mask is not None:
-                    p_mask = prompt_mask[i]
-                    a_mask = answer_mask[i] if answer_mask is not None and answer_mask.dim() == 2 else answer_mask
-                    if eos_id is not None and p_mask.numel() > 0:
-                        p_mask = p_mask[:-1]
-                    parts = [p_mask, a_mask if a_mask is not None else torch.ones_like(answer_ids[i])]
-                    if eos_id is not None:
-                        parts.append(torch.tensor([1], dtype=p_mask.dtype))
-                    new_attn_mask.append(torch.cat(parts, dim=0))
-
-            # batch 内 token 长度可能不同，用 tokenizer.pad_token_id 右 padding
-            pad_id = getattr(tokenizer, "pad_token_id", None) or 1
-            max_len = max(x.shape[0] for x in new_input_ids)
-            padded_ids = torch.full((len(new_input_ids), max_len), pad_id, dtype=new_input_ids[0].dtype)
-            padded_mask = torch.zeros((len(new_input_ids), max_len), dtype=torch.long)
-            for i, ids in enumerate(new_input_ids):
-                padded_ids[i, : ids.shape[0]] = ids
-                if new_attn_mask:
-                    padded_mask[i, : new_attn_mask[i].shape[0]] = new_attn_mask[i]
-                else:
-                    padded_mask[i, : ids.shape[0]] = 1
-
-            out: Dict[str, torch.Tensor] = {
-                "input_ids": padded_ids,
-                "attention_mask": padded_mask,
-                "pixel_values": prompt_encoded["pixel_values"],
-                # 记录 prompt token 长度（去掉末尾 </s> 之后），供 prepare_labels 使用
-                "prompt_lengths": torch.tensor(
-                    [
-                        (prompt_ids[i].shape[0] - (1 if eos_id is not None and int(prompt_ids[i][-1]) == int(eos_id) else 0))
-                        for i in range(prompt_ids.shape[0])
-                    ],
-                    dtype=torch.long,
-                ),
-            }
-        else:
-            # 没有 answer，直接返回 prompt 编码
-            out = {k: v for k, v in prompt_encoded.items()}
-
-        # 设备迁移
-        return {
-            k: v.to(self.device) if isinstance(v, torch.Tensor) else v
-            for k, v in out.items()
-        }
-
-    def prepare_labels(
-        self,
-        encoded_prompt: Dict[str, torch.Tensor],
-        encoded_full: Dict[str, torch.Tensor],
-    ) -> torch.Tensor:
-        """Florence-2 训练 labels：prompt 段置 -100，answer 段保留 token id。
-
-        优先使用 encode_with_task 注入的 prompt_lengths；否则回退到 base 实现。
-        """
-        prompt_lengths = encoded_full.get("prompt_lengths")
-        full_ids = encoded_full["input_ids"]
-        if full_ids.dim() == 1:
-            full_ids = full_ids.unsqueeze(0)
-
-        if prompt_lengths is None:
-            return super().prepare_labels(encoded_prompt, encoded_full)
-
-        labels = full_ids.clone()
-        if prompt_lengths.dim() == 0:
-            prompt_lengths = prompt_lengths.unsqueeze(0)
-        for i in range(labels.shape[0]):
-            p_len = int(prompt_lengths[i].item())
-            labels[i, :p_len] = -100
-        result = labels.squeeze(0) if labels.shape[0] == 1 else labels
-        if (result != -100).sum().item() == 0:
-            logger.warning(
-                "Florence-2 样本无有效监督 token；请提供非空 answer/suffix（caption 不宜过短）"
-            )
-        return result
+    def prepare_labels(self, encoded_prompt, encoded_full):
+        """Targets must be supplied independently of the encoder tokens."""
+        return encoded_full["labels"]
 
 
 # 注册后端

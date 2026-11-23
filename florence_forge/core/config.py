@@ -585,7 +585,6 @@ class TrainingConfig(WarnOnUnknownFieldsModel):
     # ---------- 梯度累积 ----------
     gradient_accumulation_steps: int = Field(default=1, ge=1)
     max_grad_norm: float = Field(default=1.0, ge=0.0)
-    learning_rate: float = Field(default=1e-5, gt=0.0)
     batch_size: int = Field(default=4, ge=1)
     gradient_checkpointing: bool = Field(default=False)
 
@@ -732,6 +731,29 @@ class TrainingConfig(WarnOnUnknownFieldsModel):
             self.model_settings.device = self.device
         return self
 
+    @model_validator(mode="before")
+    @classmethod
+    def _normalize_legacy_learning_rate(cls, values):
+        if not isinstance(values, dict) or "learning_rate" not in values:
+            return values
+        values = values.copy()
+        legacy = values.pop("learning_rate")
+        key = "optimization_config" if "optimization_config" in values else "optimization_settings"
+        settings = values.get(key, {})
+        if isinstance(settings, OptimizationConfig):
+            settings = settings.model_dump(exclude_unset=True)
+        if isinstance(settings, dict):
+            values[key] = {"learning_rate": legacy, **settings}
+        return values
+
+    @property
+    def learning_rate(self) -> float:
+        return self.optimization_settings.learning_rate
+
+    @learning_rate.setter
+    def learning_rate(self, value: float) -> None:
+        self.optimization_settings.learning_rate = value
+
     # --- 嵌套配置便捷访问（v2 训练器 / 旧代码兼容） ---
     @property
     def num_workers(self) -> int:
@@ -764,6 +786,10 @@ class TrainingConfig(WarnOnUnknownFieldsModel):
     @property
     def use_lora(self) -> bool:
         return self.model_settings.use_lora
+
+    @use_lora.setter
+    def use_lora(self, value: bool) -> None:
+        self.model_settings.use_lora = value
 
     @property
     def lora(self) -> LoRAConfig:

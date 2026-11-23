@@ -149,3 +149,16 @@ def test_create_server_forwards_model_revision(monkeypatch):
     assert captured["device"] == "cpu"
     assert captured["model_revision"] == "abc123"
     assert server.host == "127.0.0.1"
+
+
+def test_server_forwards_task_and_query():
+    from fastapi.testclient import TestClient
+    from florence_forge.deployment.server import ModelServer
+
+    client = TestClient(ModelServer(DummyEngine()).app)
+    query = {"task_prompt": "<CAPTION_TO_PHRASE_GROUNDING>", "text_input": "red car"}
+    item = {"format": "array", **query}
+    single = client.post("/predict", json={**item, "data": [1.0]})
+    batch = client.post("/predict/batch", json={**item, "data_list": [[1.0]]})
+    assert single.json()["result"]["kwargs"] == query
+    assert batch.json()["results"][0]["kwargs"] == query

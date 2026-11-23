@@ -29,6 +29,10 @@ from .florence2_backend import Florence2Backend
 from .generic_hf_backend import GenericHFBackend, _guess_architecture_type
 from .paligemma_backend import PaliGemmaBackend
 from .youtuvl_backend import YouTuVLBackend
+from .groundingpi_backend import GroundingPIBackend
+from .rex_omni_backend import RexOmniBackend
+from .wevisone_backend import WeVisOneBackend
+from .locateanything_backend import LocateAnythingBackend
 
 
 def auto_select_backend(config):
@@ -48,5 +52,9 @@ __all__ = [
     "GenericHFBackend",
     "PaliGemmaBackend",
     "YouTuVLBackend",
+    "GroundingPIBackend",
+    "RexOmniBackend",
+    "WeVisOneBackend",
+    "LocateAnythingBackend",
     "_guess_architecture_type",
 ]

@@ -153,6 +153,9 @@ florence_forge = [
     "assets/**/*",
 ]
 
+[tool.setuptools.data-files]
+"share/florence-forge/configs/examples" = ["configs/examples/*.yaml"]
+
 # Black configuration
 [tool.black]
 line-length = 88

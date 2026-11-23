@@ -123,6 +123,7 @@ def test_parallel_benchmark_uses_torch_spawn_and_collects_results(tmp_path, monk
             result_file.parent.mkdir(parents=True, exist_ok=True)
             torch.save({dataset_name: {"rank": rank}}, result_file)
 
+    monkeypatch.setattr(torch.cuda, "device_count", lambda: 2)
     monkeypatch.setattr("florence_forge.evaluation.benchmark_parallel.torch_mp.spawn", fake_spawn)
 
     results = evaluator._run_parallel_benchmark(

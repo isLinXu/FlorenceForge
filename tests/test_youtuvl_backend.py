@@ -81,7 +81,7 @@ def mock_youtuvl_backend():
     backend._device = "cpu"
     backend._dtype = torch.float32
     backend.is_peft_model = False
-    backend._architecture_type = "encoder_decoder"
+    backend._architecture_type = "decoder_only"
     backend._task_prompts = {
         "CAPTION": "Describe the image in detail.",
         "OD": "Detect all objects in the image and provide their locations.",
@@ -190,7 +190,7 @@ class TestYouTuVLBackend:
         """测试模型信息"""
         info = mock_youtuvl_backend.get_model_info()
         assert info["backend"] == "youtuvl"
-        assert info["architecture_type"] == "encoder_decoder"
+        assert info["architecture_type"] == "decoder_only"
         assert "total_parameters" in info
         assert "trainable_parameters" in info
 
@@ -234,9 +234,49 @@ class TestYouTuVLBackend:
         assert results[0]["label"] == "cat"
         assert results[1]["label"] == "dog"
 
+    def test_chat_encoding_keeps_image_grid(self, mock_youtuvl_backend):
+        from PIL import Image
+
+        class ChatProcessor(MockYouTuVLProcessor):
+            chat_template = "test template"
+            image_token = "<|image_pad|>"
+
+            def apply_chat_template(self, messages, tokenize, add_generation_prompt):
+                assert not tokenize and add_generation_prompt
+                content = messages[0]["content"]
+                assert content[0]["type"] == "image"
+                return self.image_token + content[1]["text"]
+
+            def __call__(self, text, **kwargs):
+                assert text == ["<|image_pad|>detect cup"]
+                return {**super().__call__(text=text, **kwargs), "spatial_shapes": torch.tensor([[8, 16]])}
+
+        mock_youtuvl_backend._processor = ChatProcessor()
+        inputs = mock_youtuvl_backend.encode([Image.new("RGB", (16, 8))], "detect cup")
+        assert inputs["spatial_shapes"].tolist() == [[8, 16]]
+
+    def test_native_boxes_reuse_last_label(self, mock_youtuvl_backend):
+        text = "<ref>cup</ref><box><x_2><y_4><x_12><y_16></box><box><x_5><y_6><x_9><y_10></box>"
+        assert mock_youtuvl_backend.parse_detection_output(text) == [
+            {"label": "cup", "bbox": [2, 4, 12, 16]}, {"label": "cup", "bbox": [5, 6, 9, 10]}
+        ]
+
+    def test_official_logits_only_checkpoint(self, mock_youtuvl_backend):
+        from transformers.modeling_outputs import CausalLMOutputWithPast
+        from unittest.mock import patch
+
+        logits = torch.tensor([[[0., 1.], [3., 0.], [2., 0.]]], requires_grad=True)
+        labels = torch.tensor([[-100, -100, 1]])
+        with patch.object(mock_youtuvl_backend.model, "forward", return_value=CausalLMOutputWithPast(logits=logits)):
+            output = mock_youtuvl_backend(torch.zeros_like(labels), torch.zeros(1), labels=labels)
+        expected = torch.nn.functional.cross_entropy(logits[:, 1], torch.tensor([1]))
+        torch.testing.assert_close(output.loss, expected)
+        output.loss.backward()
+        assert logits.grad[0, 0].abs().sum() == 0
+
     def test_architecture_type(self, mock_youtuvl_backend):
         """验证架构类型"""
-        assert mock_youtuvl_backend.ARCHITECTURE_TYPE == "encoder_decoder"
+        assert mock_youtuvl_backend.ARCHITECTURE_TYPE == "decoder_only"
 
 
 class TestYouTuVLBackendRegistry:

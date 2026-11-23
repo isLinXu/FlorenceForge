@@ -9,20 +9,15 @@ _compile_model）已在 BaseVLMBackend 中实现，此文件仅保留 YouTu-VL �
 
 import re
 import logging
+import torch.nn.functional as F
 from typing import Optional, Dict, Any, List
 from pathlib import Path
 
 try:
-    from transformers import AutoProcessor, AutoModelForImageTextToText, AutoTokenizer
-    AutoModelForVision2Seq = AutoModelForImageTextToText  # 向后兼容
+    from transformers import AutoModelForCausalLM, AutoProcessor
 except ImportError:
-    try:
-        from transformers import AutoModelForVision2Seq
-    except ImportError:
-        AutoModelForVision2Seq = None
-    AutoModelForImageTextToText = None
+    AutoModelForCausalLM = None
     AutoProcessor = None
-    AutoTokenizer = None
 
 from .base_vlm import BaseVLMBackend, VLMBackendRegistry
 
@@ -56,7 +51,7 @@ class YouTuVLBackend(BaseVLMBackend):
     公共接口继承自 BaseVLMBackend。
     """
 
-    ARCHITECTURE_TYPE = "encoder_decoder"
+    ARCHITECTURE_TYPE = "decoder_only"
     BACKEND_NAME = "youtuvl"
 
     def __init__(self, config: Any):
@@ -81,18 +76,11 @@ class YouTuVLBackend(BaseVLMBackend):
         torch_dtype = self._get_optimal_dtype(device)
         model_kwargs = self._build_model_kwargs(device, torch_dtype)
 
-        # 选择加载函数
-        if AutoModelForVision2Seq is not None:
-            load_fn = AutoModelForVision2Seq.from_pretrained
-        else:
-            try:
-                from transformers import AutoModel
-                load_fn = AutoModel.from_pretrained
-            except ImportError:
-                raise RuntimeError("transformers 库未安装")
+        if AutoModelForCausalLM is None:
+            raise RuntimeError("Youtu-VL requires Transformers with AutoModelForCausalLM")
 
         self._load_with_cpu_fallback(
-            load_fn=load_fn,
+            load_fn=AutoModelForCausalLM.from_pretrained,
             model_name=self.config.model_name,
             model_kwargs=model_kwargs
         )
@@ -101,21 +89,34 @@ class YouTuVLBackend(BaseVLMBackend):
         """加载 YouTu-VL Processor"""
         self._load_processor_base(AutoProcessor, self.config.model_name)
 
-        # 如果 AutoProcessor 加载失败，尝试回退到 Tokenizer
-        if self._processor is None and AutoTokenizer is not None:
-            try:
-                self._processor = AutoTokenizer.from_pretrained(
-                    self.config.model_name,
-                    trust_remote_code=True,
-                    use_fast=True
-                )
-                logger.info("YouTu-VL Tokenizer 加载成功（作为 processor 回退）")
-            except Exception as e2:
-                logger.error(f"Tokenizer 加载也失败: {e2}")
+    def encode(self, images, text, return_tensors="pt", **kwargs):
+        self.load()
+        prompts = [text] if isinstance(text, str) else text
+        processor = self.processor
+        if getattr(processor, "chat_template", None):
+            formatted = []
+            for prompt in prompts:
+                if processor.image_token in prompt:
+                    formatted.append(prompt)
+                    continue
+                message = {"role": "user", "content": [{"type": "image"}, {"type": "text", "text": prompt}]}
+                formatted.append(processor.apply_chat_template([message], tokenize=False, add_generation_prompt=True))
+            prompts = formatted
+        return super().encode(images, prompts, return_tensors, **kwargs)
 
     # ------------------------------------------------------------------
     # 2. 任务相关（YouTu-VL 特有映射）
     # ------------------------------------------------------------------
+
+    def forward(self, input_ids, pixel_values, attention_mask=None, labels=None, **kwargs):
+        output = super().forward(input_ids, pixel_values, attention_mask, labels, **kwargs)
+        # The official 4B checkpoint returns logits with loss=None, including when labels are given.
+        if labels is not None and output.loss is None:
+            targets = labels[:, 1:].to(output.logits.device)
+            supervised = targets != -100
+            logits = output.logits[:, :-1][supervised]
+            output["loss"] = F.cross_entropy(logits.float(), targets[supervised]) if logits.numel() else logits.sum()
+        return output
 
     def get_task_prompt(self, task_name: str) -> str:
         """获取 YouTu-VL 任务 prompt"""
@@ -127,7 +128,7 @@ class YouTuVLBackend(BaseVLMBackend):
 
     def _get_extra_model_info(self) -> Dict[str, Any]:
         return {
-            "architecture_type": "encoder_decoder",
+            "architecture_type": self.ARCHITECTURE_TYPE,
             "is_peft_model": self.is_peft_model,
         }
 
@@ -155,28 +156,29 @@ class YouTuVLBackend(BaseVLMBackend):
 
         inputs = self.encode(images=[image], text=[prompt])
         generated_ids = self.generate(
-            input_ids=inputs["input_ids"],
-            pixel_values=inputs["pixel_values"],
-            attention_mask=inputs.get("attention_mask"),
+            **inputs,
             max_new_tokens=max_new_tokens,
             **kwargs
         )
-        texts = self.decode(generated_ids, skip_special_tokens=False)
+        texts = self.decode(generated_ids[:, inputs["input_ids"].shape[1]:], skip_special_tokens=False)
         return texts[0] if texts else ""
 
     @staticmethod
     def parse_detection_output(text: str) -> List[Dict[str, Any]]:
         """解析 YouTu-VL 的检测输出文本"""
+        tokens = re.compile(r"<(?:ref|label)>(.*?)</(?:ref|label)>|<box>(.*?)</box>", re.DOTALL)
+        native = r"\s*<x_(\d+)>\s*<y_(\d+)>\s*<x_(\d+)>\s*<y_(\d+)>\s*"
+        legacy = r"\s*<x_min>(\d+)</x_min>\s*<y_min>(\d+)</y_min>\s*<x_max>(\d+)</x_max>\s*<y_max>(\d+)</y_max>\s*"
         results = []
-        pattern = re.compile(
-            r"<ref>(.*?)</ref>.*?<box>.*?<x_min>(\d+)</x_min>.*?<y_min>(\d+)</y_min>.*?<x_max>(\d+)</x_max>.*?<y_max>(\d+)</y_max>.*?</box>",
-            re.DOTALL
-        )
-        for match in pattern.finditer(text):
-            results.append({
-                "label": match.group(1).strip(),
-                "bbox": [int(match.group(2)), int(match.group(3)), int(match.group(4)), int(match.group(5))],
-            })
+        label = ""
+        for token in tokens.finditer(text):
+            if token.group(1) is not None:
+                label = token.group(1).strip()
+                continue
+            box = token.group(2)
+            coords = re.fullmatch(native, box) or re.fullmatch(legacy, box)
+            if coords:
+                results.append({"label": label, "bbox": [int(v) for v in coords.groups()]})
         return results
 
 

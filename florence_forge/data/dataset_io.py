@@ -5,13 +5,15 @@ from __future__ import annotations
 import json
 import logging
 import os
+from collections import Counter
 from io import BytesIO
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, Iterator, List, Mapping, Optional, Sequence, Tuple
 
 from PIL import Image
 
 from ..core.config import DataConfig
+from ..core.tasks import FLORENCE2_TASKS
 from .dataset_types import TaskSample
 
 logger = logging.getLogger(__name__)
@@ -31,6 +33,10 @@ def task_sample_from_jsonl_record(
     weight: float,
 ) -> TaskSample:
     image_path = image_base_path / data["image"]
+    if not image_path.exists() and not Path(data["image"]).is_absolute():
+        manifest_relative = Path(data_path).parent / data["image"]
+        if manifest_relative.is_file():
+            image_path = manifest_relative
     metadata = {"source_file": data_path, "line_number": line_number}
     metadata.update(extra_metadata_from_record(data))
     return TaskSample(
@@ -43,80 +49,83 @@ def task_sample_from_jsonl_record(
     )
 
 
-def load_jsonl_task(
-    samples: List[TaskSample],
-    *,
-    task_type: str,
-    data_path: str,
-    image_base_path: Path,
-    weight: float,
-    max_samples: Optional[int] = None,
-) -> int:
-    """将单个 JSONL 任务文件加载到 ``samples`` 列表。"""
-    samples_loaded = 0
-    try:
-        with open(data_path, "r", encoding="utf-8") as handle:
-            for line_num, line in enumerate(handle, 1):
-                if max_samples and samples_loaded >= max_samples:
+def resolve_record_task(record: Mapping[str, Any], tasks: Sequence[str]) -> Optional[str]:
+    """Prefer an explicit task ID. Shared task tokens use registry order."""
+    explicit = str(record.get("task_type") or "").strip().upper()
+    if explicit:
+        return explicit if explicit in tasks else None
+    prefix = (record.get("prefix") or "").strip()
+    matches = (name for name in FLORENCE2_TASKS
+               if name in tasks and prefix.startswith(FLORENCE2_TASKS[name].prompt))
+    match = max(matches, key=lambda name: len(FLORENCE2_TASKS[name].prompt), default=None)
+    if match is None and len(tasks) == 1:
+        if not any(prefix.startswith(cfg.prompt) for cfg in FLORENCE2_TASKS.values()):
+            return tasks[0]  # A single-task manifest may store just the query.
+    return match
+
+
+def _iter_task_records(
+    data_path: str, task_type: str, weight: float, max_samples: Optional[int],
+    record_tasks: Optional[Sequence[str]], weights: Optional[Mapping[str, float]],
+) -> Iterator[Tuple[dict, int, int, str, float]]:
+    counts = Counter()
+    remaining_tasks = set(record_tasks or [task_type])
+    with open(data_path, "rb") as handle:
+        offset = 0
+        for line_num, raw in enumerate(handle, 1):
+            start = offset
+            offset += len(raw)
+            if not raw.strip():
+                continue
+            try:
+                record = json.loads(raw)
+                if not isinstance(record, dict) or not {"image", "prefix", "suffix"} <= record.keys():
+                    raise ValueError("missing image, prefix or suffix")
+            except (ValueError, UnicodeError) as exc:
+                logger.warning("Invalid record %s:%d: %s", data_path, line_num, exc)
+                continue
+            name = resolve_record_task(record, record_tasks) if record_tasks else task_type
+            if name is None:
+                logger.warning("Unknown task in %s:%d", data_path, line_num)
+                continue
+            if max_samples and counts[name] >= max_samples:
+                continue
+            counts[name] += 1
+            yield record, line_num, start, name, (weights or {}).get(name, weight)
+            if max_samples and counts[name] == max_samples:
+                remaining_tasks.discard(name)
+                if not remaining_tasks:
                     break
-                try:
-                    data = json.loads(line.strip())
-                    samples.append(
-                        task_sample_from_jsonl_record(
-                            data,
-                            task_type=task_type,
-                            image_base_path=image_base_path,
-                            data_path=data_path,
-                            line_number=line_num,
-                            weight=weight,
-                        )
-                    )
-                    samples_loaded += 1
-                except json.JSONDecodeError as exc:
-                    logger.warning("解析JSON失败 %s:%s: %s", data_path, line_num, exc)
-                except KeyError as exc:
-                    logger.warning("缺少必要字段 %s:%s: %s", data_path, line_num, exc)
-    except Exception as exc:
-        logger.error("加载任务数据失败 %s: %s", task_type, exc)
-        raise
-    return samples_loaded
+
+
+def load_jsonl_task(
+    samples: List[TaskSample], *, task_type: str, data_path: str, image_base_path: Path,
+    weight: float, max_samples: Optional[int] = None,
+    record_tasks: Optional[Sequence[str]] = None, weights: Optional[Mapping[str, float]] = None,
+) -> int:
+    before = len(samples)
+    for record, line, _, name, w in _iter_task_records(
+        data_path, task_type, weight, max_samples, record_tasks, weights
+    ):
+        samples.append(task_sample_from_jsonl_record(
+            record, task_type=name, image_base_path=image_base_path,
+            data_path=data_path, line_number=line, weight=w,
+        ))
+    return len(samples) - before
 
 
 def scan_jsonl_task(
-    sample_index: List[Tuple[str, int, str, float]],
-    offset_cache: Dict[int, int],
-    *,
-    task_type: str,
-    data_path: str,
-    weight: float,
-    max_samples: Optional[int] = None,
+    sample_index: List[Tuple[str, int, str, float]], offset_cache: Dict[int, int],
+    *, task_type: str, data_path: str, weight: float, max_samples: Optional[int] = None,
+    record_tasks: Optional[Sequence[str]] = None, weights: Optional[Mapping[str, float]] = None,
 ) -> int:
-    """扫描 JSONL 并填充 ``sample_index`` 与 byte offset 缓存。"""
-    task_count = 0
-    try:
-        with open(data_path, "rb") as handle:
-            line_num = 0
-            offset = 0
-            for line_bytes in handle:
-                line_num += 1
-                if max_samples and task_count >= max_samples:
-                    break
-                if not line_bytes.strip():
-                    offset += len(line_bytes)
-                    continue
-                try:
-                    json.loads(line_bytes.strip().decode("utf-8"))
-                    sample_index.append((data_path, line_num, task_type, weight))
-                    idx = len(sample_index) - 1
-                    offset_cache[idx] = offset
-                    task_count += 1
-                except (json.JSONDecodeError, UnicodeDecodeError):
-                    logger.warning("解析JSON失败 %s:%s", data_path, line_num)
-                offset += len(line_bytes)
-    except Exception as exc:
-        logger.error("扫描任务数据失败 %s: %s", task_type, exc)
-        raise
-    return task_count
+    before = len(sample_index)
+    for _, line, offset, name, w in _iter_task_records(
+        data_path, task_type, weight, max_samples, record_tasks, weights
+    ):
+        offset_cache[len(sample_index)] = offset
+        sample_index.append((data_path, line, name, w))
+    return len(sample_index) - before
 
 
 def load_jsonl_sample_by_index(

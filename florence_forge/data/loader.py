@@ -64,6 +64,7 @@ class TaskBalancedSampler(Sampler):
         self.drop_last = drop_last
         self.shuffle = shuffle
         self.seed = seed
+        self.epoch = 0
         
         self.task_indices = dataset.task_indices
         self.task_weights = dataset.task_weights
@@ -77,9 +78,9 @@ class TaskBalancedSampler(Sampler):
     
     def __iter__(self) -> Iterator[int]:
         """生成采样索引（预计算优化版本）"""
-        if self.seed is not None:
-            random.seed(self.seed)
-            np.random.seed(self.seed)
+        seed = self.seed + self.epoch if self.seed is not None else None
+        rng = random.Random(seed) if seed is not None else random
+        choices_rng = np.random.RandomState(seed % 2**32) if seed is not None else np.random
 
         # 为每个任务创建索引池（使用 deque 支持 O(1) pop）
         task_pools = {}
@@ -88,7 +89,7 @@ class TaskBalancedSampler(Sampler):
             if self.shuffle:
                 # 转为 list 打乱后重新构建 deque
                 shuffled = list(pool)
-                random.shuffle(shuffled)
+                rng.shuffle(shuffled)
                 pool = deque(shuffled)
             task_pools[task_type] = pool
 
@@ -100,12 +101,16 @@ class TaskBalancedSampler(Sampler):
             weights = [1.0] * len(task_types)
 
         # 归一化权重
+        if not task_types:
+            return
         total_weight = sum(weights)
+        if not np.isfinite(total_weight) or total_weight <= 0 or any(w < 0 for w in weights):
+            raise ValueError("Sampling weights must be finite, nonnegative and have a positive sum")
         weights = [w / total_weight for w in weights]
 
         # 预计算所有任务选择（比逐样本 np.random.choice 快 10-50 倍）
-        total_indices_needed = self.num_batches * self.batch_size
-        task_choices = np.random.choice(
+        total_indices_needed = len(self)
+        task_choices = choices_rng.choice(
             len(task_types), size=total_indices_needed, p=weights
         )
 
@@ -128,7 +133,7 @@ class TaskBalancedSampler(Sampler):
                     pool = deque(self.task_indices[task_type])
                     if self.shuffle:
                         shuffled = list(pool)
-                        random.shuffle(shuffled)
+                        rng.shuffle(shuffled)
                         pool = deque(shuffled)
                     task_pools[task_type] = pool
 
@@ -141,6 +146,9 @@ class TaskBalancedSampler(Sampler):
 
             yield from batch_indices
     
+    def set_epoch(self, epoch: int) -> None:
+        self.epoch = epoch
+
     def __len__(self) -> int:
         """返回采样器长度"""
         return self.num_batches * self.batch_size if self.drop_last else self.num_samples
@@ -345,6 +353,7 @@ class TaskDataLoader:
         dataset: MultiTaskDataset,
         config: Optional[DataConfig] = None,
         sampling_strategy: str = "balanced",
+        shard_sampler: bool = True,
         **kwargs
     ):
         """初始化数据加载器
@@ -358,6 +367,7 @@ class TaskDataLoader:
         self.dataset = dataset
         self.config = config or DataConfig()
         self.sampling_strategy = sampling_strategy
+        self.shard_sampler = shard_sampler
         
         # 检测分布式环境
         self._distributed, self._world_size, self._rank, self._local_rank = self._detect_distributed()
@@ -368,7 +378,7 @@ class TaskDataLoader:
         pin_memory = self.config.pin_memory and (torch.cuda.is_available() or mps_available)
         
         # 使用 Florence2Collator 替代旧 collate_fn，支持动态 padding
-        collator = Florence2Collator()
+        collator = getattr(dataset, "collate_fn", None) or Florence2Collator()
 
         self.dataloader_kwargs = {
             "batch_size": self.config.batch_size,
@@ -447,7 +457,9 @@ class TaskDataLoader:
                 dataset=self.dataset,
                 batch_size=self.dataloader_kwargs["batch_size"],
                 drop_last=self.dataloader_kwargs["drop_last"],
-                shuffle=self.config.shuffle
+                shuffle=self.config.shuffle,
+                seed=(self.config.distributed_seed if self.config.distributed_seed is not None else 42)
+                     if self._distributed else None,
             )
             # 使用自定义采样器时，不能同时设置shuffle
             self.dataloader_kwargs["shuffle"] = False
@@ -459,6 +471,10 @@ class TaskDataLoader:
             )
             self.dataloader_kwargs["shuffle"] = False
         
+        elif self.sampling_strategy == "sequential":
+            base_sampler = None
+            self.dataloader_kwargs["shuffle"] = False
+
         elif self.sampling_strategy == "random":
             # 使用默认的随机采样
             base_sampler = None
@@ -468,7 +484,7 @@ class TaskDataLoader:
             raise ValueError(f"未知采样策略: {self.sampling_strategy}")
 
         # 2. 如果处于分布式环境，包装为 DistributedTaskSampler
-        if self._distributed and base_sampler is not None:
+        if self.shard_sampler and self._distributed and base_sampler is not None:
             seed = self.config.distributed_seed or 42
             self.sampler = DistributedTaskSampler(
                 sampler=base_sampler,

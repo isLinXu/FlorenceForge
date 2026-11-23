@@ -29,7 +29,7 @@ _ImagePayloadCacheInfo = namedtuple(
 _IMAGE_PAYLOAD_CACHE_DEFAULT_MAX_BYTES = int(
     os.environ.get("FLORENCE_FORGE_IMAGE_CACHE_MAX_BYTES", str(256 * 1024 * 1024))
 )
-_image_payload_cache: "OrderedDict[str, Tuple[Tuple[int, int], bytes]]" = OrderedDict()
+_image_payload_cache: "OrderedDict[tuple, Tuple[Tuple[int, int], bytes]]" = OrderedDict()
 _image_payload_cache_hits = 0
 _image_payload_cache_misses = 0
 _image_payload_cache_bytes = 0
@@ -57,10 +57,12 @@ def _load_image_payload_cached(image_path: str) -> Tuple[Tuple[int, int], bytes]
     global _image_payload_cache_misses
     global _image_payload_cache_bytes
 
-    if not os.path.exists(image_path):
-        raise FileNotFoundError(f"图像文件不存在: {image_path}")
-
-    cache_key = str(Path(image_path).resolve())
+    path = Path(image_path)
+    try:
+        stat = path.stat()
+    except FileNotFoundError as exc:
+        raise FileNotFoundError(f"图像文件不存在: {image_path}") from exc
+    cache_key = (str(path.resolve()), stat.st_dev, stat.st_ino, stat.st_size, stat.st_ctime_ns, stat.st_mtime_ns)
     with _image_payload_cache_lock:
         cached = _image_payload_cache.get(cache_key)
         if cached is not None:

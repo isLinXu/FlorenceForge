@@ -309,10 +309,10 @@ class AgenticOrchestrator:
                     transcript_parts.append(wrap_phase("summarize_state", summary))
 
         final_answer = self._aggregate(goal, state, steps)
-        success = all(r.verified for r in steps) and len(steps) > 0
+        success = bool(steps) and len(steps) == len(plan_result.sub_tasks) and all(r.verified for r in steps)
         if self.config.emit_transcript:
             transcript_parts.append(wrap_phase("decide", final_answer))
-            transcript_parts.append(wrap_phase("done", "Task completed."))
+            transcript_parts.append(wrap_phase("done", "Task completed." if success else "Task incomplete."))
 
         return OrchestratorResult(
             goal=goal,
@@ -434,10 +434,10 @@ class AgenticOrchestrator:
             }
 
         final_answer = self._aggregate(goal, state, steps)
-        success = all(r.verified for r in steps) and len(steps) > 0
+        success = bool(steps) and len(steps) == len(plan_result.sub_tasks) and all(r.verified for r in steps)
         if self.config.emit_transcript:
             transcript_parts.append(wrap_phase("decide", final_answer))
-            transcript_parts.append(wrap_phase("done", "Task completed."))
+            transcript_parts.append(wrap_phase("done", "Task completed." if success else "Task incomplete."))
         result = OrchestratorResult(
             goal=goal,
             plan=plan_result,
@@ -642,6 +642,9 @@ class AgenticOrchestrator:
         kind = spec.output_kind
         if kind in ("boxes", "regions"):
             boxes = parse_vp_boxes(raw)
+            if not boxes and "<loc_" in raw:
+                from ..evaluation.structured_vp_decoder import FlorenceNativeDetectionParser
+                boxes = [item["bbox"] for item in FlorenceNativeDetectionParser().parse(raw)]
             return {"boxes": boxes, "n_boxes": len(boxes), "text": raw}
         if kind == "count":
             import re

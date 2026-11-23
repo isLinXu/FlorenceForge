@@ -4,6 +4,7 @@
 """
 
 import json
+import re
 import time
 import logging
 from typing import TYPE_CHECKING, Optional, Dict, Any, Union, List
@@ -18,11 +19,13 @@ from tqdm.auto import tqdm
 if TYPE_CHECKING:  # pragma: no cover - typing-only import
     import PIL
 
-from ..core.tasks import FLORENCE2_TASKS
+from ..core.tasks import FLORENCE2_TASKS, TaskOutputType
 from ..data.collate import Florence2Collator
 from ..data.dataset import MultiTaskDataset
 from .metrics import get_metric_calculator
+from .metric_comparison import compare_metrics
 from .evaluator_reporting import (
+    compare_evaluation_reports,
     compute_overall_metrics,
     export_bad_cases_to_jsonl,
     infer_case_score,
@@ -113,34 +116,40 @@ class MultiTaskEvaluator:
         """检测/区域类任务需要保留 ``<loc_*>`` 等特殊 token 才能正确评估。"""
         if not isinstance(task_type, str):
             return False
-        task_upper = task_type.upper()
-        return task_upper in {
-            "OD",
-            "OD_VP",
-            "REGION_PROPOSAL",
-            "CAPTION_TO_PHRASE_GROUNDING",
-            "PHRASE_GROUNDING_VP",
-        }
+        config = FLORENCE2_TASKS.get(task_type.upper())
+        return config is not None and config.output_type == TaskOutputType.STRUCTURED
 
     def _decode_by_task_types(
         self,
         token_ids: torch.Tensor,
         task_types: List[str],
     ) -> List[str]:
-        """按任务逐样本解码，确保 OD 等任务保留 loc tokens。"""
+        """按输出类型批量解码，并恢复原始行序。"""
         if not isinstance(token_ids, torch.Tensor):
             return []
         if token_ids.dim() == 1:
             token_ids = token_ids.unsqueeze(0)
-        decoded: List[str] = []
+        if token_ids.shape[0] != len(task_types):
+            raise ValueError("Token rows and task types must have matching batch sizes")
+        # Text and structured outputs need different special-token policies.
+        groups = defaultdict(list)
         for index, task_type in enumerate(task_types):
-            sample_ids = token_ids[index].unsqueeze(0)
-            decoded.extend(
-                self._decode_token_ids(
-                    sample_ids,
-                    skip_special_tokens=not self._should_preserve_special_tokens(task_type),
-                )
-            )
+            groups[self._should_preserve_special_tokens(task_type)].append(index)
+        decoded = [""] * len(task_types)
+        for preserve, rows in groups.items():
+            texts = self._decode_token_ids(token_ids[rows], skip_special_tokens=not preserve)
+            if len(texts) != len(rows):
+                raise ValueError("Decoder returned a different number of rows")
+            if preserve:
+                # Strip only sequence boundaries, keeping semantic tokens such as <loc_42>.
+                tokenizer = getattr(self._safe_getattr(self.model, "processor"), "tokenizer", None)
+                markers = [getattr(tokenizer, key, None) for key in ("bos_token", "eos_token", "pad_token")]
+                pattern = "|".join(re.escape(m) for m in markers if isinstance(m, str) and m)
+                if pattern:
+                    boundary = rf"^(?:(?:{pattern})\s*)+|(?:\s*(?:{pattern}))+$"
+                    texts = [re.sub(boundary, "", text.strip()) for text in texts]
+            for row, text in zip(rows, texts):
+                decoded[row] = text
         return decoded
 
     def _get_batch_task_types(self, batch: Dict[str, Any]) -> List[str]:
@@ -269,12 +278,14 @@ class MultiTaskEvaluator:
         batch_size: int,
         shuffle: bool = False,
         num_workers: int = 0,
+        sampler=None,
     ) -> DataLoader:
         """创建评估 DataLoader，并应用与训练数据加载器一致的 worker 安全策略。"""
         return DataLoader(
             dataset,
             batch_size=batch_size,
             shuffle=shuffle,
+            sampler=sampler,
             num_workers=self._resolve_num_workers(dataset, num_workers),
             collate_fn=self._get_collate_fn(dataset),
         )
@@ -290,7 +301,7 @@ class MultiTaskEvaluator:
 
         Returns:
             ``(pred_raw, ref_raw, task_type)`` 三元组列表；若该批次缺少参考答案
-            （labels/reference_ids），返回 ``None`` 表示调用方应跳过。
+            （原始答案或 labels/reference_ids），返回 ``None`` 表示调用方应跳过。
         """
         batch = {
             k: v.to(self.device) if isinstance(v, torch.Tensor) else v
@@ -311,13 +322,24 @@ class MultiTaskEvaluator:
         new_tokens = self._extract_generated_tokens(pred_ids, generation_inputs['input_ids'])
         decoded_predictions = self._decode_by_task_types(new_tokens, batch_task_types)
 
-        reference_ids = self._get_reference_ids(batch)
-        if reference_ids is None:
-            logger.warning("批次缺少 labels/reference_ids，跳过指标计算")
-            return None
-        decoded_references = self._decode_by_task_types(reference_ids, batch_task_types)
+        answers = batch.get("answer")
+        if answers is None:
+            answers = [None] * len(batch_task_types)
+        elif isinstance(answers, str):
+            answers = [answers]
+        if len(answers) != len(batch_task_types):
+            raise ValueError("Reference texts and task types must have matching batch sizes")
+        if any(answer is None for answer in answers):
+            reference_ids = self._get_reference_ids(batch)
+            if reference_ids is None:
+                logger.warning("批次缺少参考答案和 labels/reference_ids，跳过指标计算")
+                return None
+            fallback = self._decode_by_task_types(reference_ids, batch_task_types)
+            answers = [text if text is not None else fallback[i] for i, text in enumerate(answers)]
 
-        return list(zip(decoded_predictions, decoded_references, batch_task_types))
+        if len(decoded_predictions) != len(answers):
+            raise ValueError("Predictions and references must have matching batch sizes")
+        return list(zip(decoded_predictions, answers, batch_task_types))
 
     def evaluate_dataset(
         self,
@@ -347,8 +369,17 @@ class MultiTaskEvaluator:
         self.model.eval()
         
         # 创建数据加载器
+        sampler = None
+        if max_samples_per_task is not None:
+            if max_samples_per_task < 1:
+                raise ValueError("max_samples_per_task must be positive")
+            sampler = sorted(
+                index for indices in dataset.task_indices.values()
+                for index in indices[:max_samples_per_task]
+            )
         dataloader = self._make_dataloader(
             dataset,
+            sampler=sampler,
             batch_size=batch_size,
             shuffle=False,
             num_workers=num_workers,
@@ -376,11 +407,6 @@ class MultiTaskEvaluator:
 
                 # 按任务类型组织结果
                 for pred, ref, task_type in decoded:
-                    # 检查样本数限制（计数仅在实际纳入统计时增加，跳过不计数）
-                    if (max_samples_per_task and 
-                        task_sample_counts[task_type] >= max_samples_per_task):
-                        continue
-                    
                     # 清理预测和参考文本
                     pred_clean = self._clean_prediction(pred, task_type)
                     ref_clean = self._clean_reference(ref, task_type)
@@ -697,35 +723,13 @@ class MultiTaskEvaluator:
             metrics = task_data['metrics']
             sample_count = task_data['sample_count']
             
-            # 选择关键指标
-            key_metrics = {}
-            
-            # 通用指标
-            for metric_name in ['accuracy', 'f1', 'bleu', 'rouge1_f1', 'precision', 'recall']:
-                if metric_name in metrics:
-                    key_metrics[metric_name] = metrics[metric_name]
-            
-            # 任务特定指标
-            if 'caption' in task_type.lower():
-                for metric_name in ['word_overlap', 'length_ratio']:
-                    if metric_name in metrics:
-                        key_metrics[metric_name] = metrics[metric_name]
-            
-            elif 'detection' in task_type.lower():
-                for metric_name in ['mAP', 'true_positives', 'false_positives']:
-                    if metric_name in metrics:
-                        key_metrics[metric_name] = metrics[metric_name]
-            
-            elif 'ocr' in task_type.lower():
-                for metric_name in ['character_accuracy', 'word_accuracy', 'edit_distance']:
-                    if metric_name in metrics:
-                        key_metrics[metric_name] = metrics[metric_name]
-            
-            elif 'segmentation' in task_type.lower():
-                for metric_name in ['mean_iou', 'mean_dice']:
-                    if metric_name in metrics:
-                        key_metrics[metric_name] = metrics[metric_name]
-            
+            names = (
+                "accuracy", "f1", "bleu", "rouge1_f1", "precision", "recall", "mAP",
+                "true_positives", "false_positives", "false_negatives", "word_overlap",
+                "length_ratio", "character_accuracy", "word_accuracy", "edit_distance",
+                "mean_iou", "mean_dice", "exact_match_ratio",
+            )
+            key_metrics = {name: metrics[name] for name in names if name in metrics}
             summary[task_type] = {
                 'key_metrics': key_metrics,
                 'sample_count': sample_count,
@@ -751,47 +755,13 @@ class MultiTaskEvaluator:
         if not self.evaluation_results:
             raise ValueError("请先运行评估")
         
-        comparison = {
-            'current_results': self.evaluation_results,
-            'baseline_results': baseline_results,
-            'improvements': {},
-            'regressions': {}
-        }
-        
-        # 比较总体指标
-        current_overall = self.evaluation_results.get('overall_metrics', {})
-        baseline_overall = baseline_results.get('overall_metrics', {})
-        
-        for metric_name in current_overall:
-            if metric_name in baseline_overall:
-                current_value = current_overall[metric_name]
-                baseline_value = baseline_overall[metric_name]
-                
-                if isinstance(current_value, (int, float)) and isinstance(baseline_value, (int, float)):
-                    improvement = current_value - baseline_value
-                    relative_improvement = improvement / baseline_value if baseline_value != 0 else 0
-                    
-                    comparison['improvements'][metric_name] = {
-                        'absolute': improvement,
-                        'relative': relative_improvement,
-                        'current': current_value,
-                        'baseline': baseline_value
-                    }
-        
-        # 比较任务级指标
-        current_tasks = self.evaluation_results.get('task_metrics', {})
-        baseline_tasks = baseline_results.get('task_metrics', {})
-        
-        task_comparisons = {}
-        for task_type in current_tasks:
-            if task_type in baseline_tasks:
-                task_comparisons[task_type] = self._compare_task_metrics(
-                    current_tasks[task_type]['metrics'],
-                    baseline_tasks[task_type]['metrics']
-                )
-        
-        comparison['task_comparisons'] = task_comparisons
-        
+        comparison = compare_evaluation_reports(self.evaluation_results, baseline_results)
+        comparison["current_results"] = self.evaluation_results
+        comparison["baseline_results"] = baseline_results
+        changes = comparison["overall_changes"]
+        comparison["improvements"] = {k: v for k, v in changes.items() if v["status"] == "improved"}
+        comparison["regressions"] = {k: v for k, v in changes.items() if v["status"] == "regressed"}
+
         # 保存比较结果
         if output_file:
             with open(output_file, 'w', encoding='utf-8') as f:
@@ -799,31 +769,7 @@ class MultiTaskEvaluator:
         
         return comparison
     
-    def _compare_task_metrics(
-        self,
-        current_metrics: Dict[str, float],
-        baseline_metrics: Dict[str, float]
-    ) -> Dict[str, Dict[str, float]]:
-        """比较任务指标"""
-        comparison = {}
-        
-        for metric_name in current_metrics:
-            if metric_name in baseline_metrics:
-                current_value = current_metrics[metric_name]
-                baseline_value = baseline_metrics[metric_name]
-                
-                if isinstance(current_value, (int, float)) and isinstance(baseline_value, (int, float)):
-                    improvement = current_value - baseline_value
-                    relative_improvement = improvement / baseline_value if baseline_value != 0 else 0
-                    
-                    comparison[metric_name] = {
-                        'absolute': improvement,
-                        'relative': relative_improvement,
-                        'current': current_value,
-                        'baseline': baseline_value
-                    }
-        
-        return comparison
+    _compare_task_metrics = staticmethod(compare_metrics)
 
     def evaluate_tvp_benchmark(
         self,

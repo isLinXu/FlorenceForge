@@ -51,12 +51,12 @@ class StructuredVPDecodeResult:
 class FlorenceNativeDetectionParser:
     """Parse Florence native ``label<loc_*>`` object detection output."""
 
-    def parse(self, text: str) -> List[Dict[str, object]]:
+    def parse(self, text: str, *, default_label: str = "") -> List[Dict[str, object]]:
         if not text:
             return []
 
         detections: List[Dict[str, object]] = []
-        last_label = ""
+        last_label = default_label
         cursor = 0
         for match in _LOC_GROUP_PATTERN.finditer(str(text)):
             label = self._clean_label(str(text)[cursor:match.start()])

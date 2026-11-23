@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import json
 import logging
 import os
 from pathlib import Path
@@ -120,31 +119,9 @@ class InferenceModelLoader:
                 try:
                     from ..core.model import Florence2MultiTaskModel, ModelConfig
 
-                    if model_path.is_dir() and (model_path / "adapter_config.json").exists():
-                        logger.info("检测到本地LoRA模型: %s", model_identifier)
-                        with open(model_path / "adapter_config.json", "r", encoding="utf-8") as handle:
-                            adapter_config = json.load(handle)
-                        base_model_name = adapter_config.get(
-                            "base_model_name_or_path", "microsoft/Florence-2-base"
-                        )
-                        config = ModelConfig(
-                            **self.build_model_config_kwargs(
-                                base_model_name,
-                                revision=adapter_config.get("revision"),
-                            )
-                        )
-                        loaded_model = Florence2MultiTaskModel.load_pretrained(
-                            model_identifier,
-                            config=config,
-                            is_peft_model=True,
-                        )
-                        logger.info("LoRA模型加载成功")
-                    else:
-                        logger.info("尝试加载Hugging Face模型: %s", model_identifier)
-                        config = ModelConfig(**self.build_model_config_kwargs(model_identifier))
-                        loaded_model = Florence2MultiTaskModel(config)
-                        loaded_model.load()
-                        logger.info("Hugging Face模型加载成功")
+                    config = ModelConfig(**self.build_model_config_kwargs(model_identifier))
+                    loaded_model = Florence2MultiTaskModel(config)
+                    loaded_model.load()
                 except ImportError as exc:
                     logger.error("无法导入核心模型组件: %s", exc)
                     raise ValueError(
@@ -153,7 +130,7 @@ class InferenceModelLoader:
                 except Exception as exc:
                     logger.error("加载Hugging Face模型 '%s' 失败: %s", model_identifier, exc)
                     raise ValueError(
-                        "无法加载模型。请检查路径或模型ID是否正确，以及是否需要网络连接。"
+                        f"无法加载模型 {model_identifier}: {exc}"
                     ) from exc
 
         if not hasattr(loaded_model, "eval"):
@@ -161,14 +138,11 @@ class InferenceModelLoader:
                 f"加载结果 {type(loaded_model).__name__} 不支持 eval()，无法用于推理"
             )
 
-        if hasattr(loaded_model, "to") and "Florence2MultiTaskModel" in str(
-            loaded_model.__class__
-        ):
+        inner = getattr(loaded_model, "model", None)
+        dispatched = any(getattr(module, "hf_device_map", None) or getattr(module, "_hf_hook", None)
+                         for module in (loaded_model, inner) if module is not None)
+        if not dispatched and hasattr(loaded_model, "to"):
             loaded_model = loaded_model.to(self.device)
-        elif hasattr(loaded_model, "to"):
-            loaded_model = loaded_model.to(self.device)
-        else:
-            logger.warning("模型 %s 不支持.to()方法，跳过设备移动", type(loaded_model))
 
         if self.compile_model and hasattr(torch, "compile"):
             try:

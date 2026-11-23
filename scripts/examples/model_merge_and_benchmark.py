@@ -9,8 +9,7 @@ import logging
 from pathlib import Path
 
 # 添加项目根目录到Python路径
-project_root = Path(__file__).parent.parent.parent
-sys.path.insert(0, str(project_root))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from florence_forge.core.model import Florence2MultiTaskModel
 from florence_forge.training.model_merger import ModelMerger
@@ -332,24 +331,13 @@ class ModelMergeAndBenchmarkDemo:
                 }
             }
             
-            # 3. 创建评估器并比较
-            model = Florence2MultiTaskModel(
-                model_name="microsoft/Florence-2-base",
-                device="cpu"
-            )
-            
-            benchmark_evaluator = BenchmarkEvaluator(model=model)
-            
-            # 使用内部方法进行比较
-            comparison_results = benchmark_evaluator._compare_with_baseline(
-                current_results, baseline_results
-            )
-            
+            from florence_forge.evaluation.benchmark_statistics import compare_with_baseline
+
+            comparison_results = compare_with_baseline(current_results, baseline_results)
             logger.info("基线比较结果:")
             for metric, comparison in comparison_results.get('overall_improvement', {}).items():
-                improvement = comparison['relative'] * 100
-                logger.info(f"  {metric}: {improvement:+.2f}% 改进")
-            
+                logger.info("  %s 变化量 %+.4f (%s)", metric, comparison["absolute"], comparison["status"])
+
             # 4. 保存比较结果
             comparison_dir = self.output_dir / "baseline_comparison"
             comparison_dir.mkdir(exist_ok=True)

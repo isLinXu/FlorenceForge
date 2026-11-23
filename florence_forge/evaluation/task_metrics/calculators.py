@@ -11,6 +11,9 @@ from typing import Any, Dict, List, Optional, Tuple
 import numpy as np
 
 from ...utils.optional_dependencies import missing_dependency_message
+from .._detection_scoring import match_boxes, pairwise_iou, sampled_ap
+from ..structured_vp_decoder import FlorenceNativeDetectionParser
+from ..visual_primitive_parser import VisualPrimitiveParser
 from .base import MetricCalculator
 from ._deps import CV2_AVAILABLE, ROUGE_AVAILABLE, rouge_scorer
 
@@ -110,234 +113,116 @@ class CaptionMetrics(MetricCalculator):
 
 
 class DetectionMetrics(MetricCalculator):
-    """目标检测任务指标"""
+    """Score detections per image and class in descending confidence order.
 
-    def __init__(self):
-        super().__init__("detection")
+    mAP averages 11-point interpolated AP across classes with ground truth at
+    the configured IoU threshold. Region proposals are class-agnostic.
+    """
+
+    def __init__(self, task_type: str = "detection"):
+        super().__init__(task_type)
         self.iou_threshold = 0.5
+        self._classless = task_type.lower() == "region_proposal"
+        self._native_parser = FlorenceNativeDetectionParser()
+        self._vp_parser = VisualPrimitiveParser()
 
     def compute(self) -> Dict[str, float]:
-        if not self.predictions or not self.references:
+        if not self.predictions or len(self.predictions) != len(self.references):
             return {}
-
-        parsed_predictions = [self._parse_detection_result(pred) for pred in self.predictions]
-        parsed_references = [self._parse_detection_result(ref) for ref in self.references]
-        metrics = self._compute_basic_metrics(parsed_predictions, parsed_references)
-        try:
-            metrics["mAP"] = self._compute_map(parsed_predictions, parsed_references)
-        except Exception as e:
-            logger.warning(f"mAP计算失败: {e}")
-        return metrics
+        return self._score_detections(
+            [self._parse_detection_result(pred) for pred in self.predictions],
+            [self._parse_detection_result(ref) for ref in self.references],
+        )
 
     def _parse_detection_result(self, result: str) -> List[Dict[str, Any]]:
-        detections: List[Dict[str, Any]] = []
-        try:
-            from ..structured_vp_decoder import (
-                FlorenceNativeDetectionParser,
-                StructuredVisualPrimitiveDecoder,
-            )
+        text = str(result or "").strip()
+        if text.startswith(("[", "{")):
+            try:
+                objects = json.loads(text)
+            except ValueError:
+                return []
+            if isinstance(objects, dict):
+                objects = objects.get("objects", [])
+            if not isinstance(objects, list):
+                return []
+            detections = []
+            for item in objects:
+                if not isinstance(item, dict):
+                    continue
+                bbox = item.get("bbox")
+                if not isinstance(bbox, list) or len(bbox) != 4:
+                    continue
+                try:
+                    coords = [float(v) for v in bbox]
+                    score = float(item.get("score", item.get("confidence", 1.0)))
+                except (TypeError, ValueError, OverflowError):
+                    continue
+                if not np.isfinite([*coords, score]).all():
+                    continue
+                if coords[2] < coords[0] or coords[3] < coords[1]:
+                    continue
+                label = item.get("category")
+                if label is None or label == "":
+                    label = item.get("label")
+                detections.append({"label": label, "bbox": coords, "confidence": score})
+            return detections
+        vp_boxes = self._vp_parser.parse_detections(text)
+        if vp_boxes:
+            return vp_boxes
+        return self._native_parser.parse(text, default_label="region" if self._classless else "")
 
-            text = str(result or "").strip()
-            if not text:
-                return detections
+    def _score_detections(self, predictions, references, *, ignore_case=False):
+        support = defaultdict(int)
+        events = defaultdict(list)
+        total_targets = total_predictions = total_matches = 0
 
-            native_detections = FlorenceNativeDetectionParser().parse(text)
-            if native_detections:
-                return native_detections
+        def group_by_label(boxes):
+            groups = defaultdict(list)
+            for box in boxes:
+                label = box.get("category", box.get("label"))
+                key = "" if self._classless or label is None else str(label)
+                groups[key.casefold() if ignore_case else key].append(box)
+            return groups
 
-            structured = StructuredVisualPrimitiveDecoder().decode(text)
-            if structured.detections:
-                return structured.detections
+        for preds, refs in zip(predictions, references):
+            pred_groups = group_by_label(preds)
+            ref_groups = group_by_label(refs)
+            total_predictions += len(preds)
+            total_targets += len(refs)
+            for label, targets in ref_groups.items():
+                support[label] += len(targets)
+            for label, boxes in pred_groups.items():
+                ranked = sorted(
+                    ((box.get("score", box.get("confidence", 1.0)), box["bbox"]) for box in boxes),
+                    key=lambda entry: entry[0], reverse=True,
+                )
+                ious = pairwise_iou(
+                    [bbox for _, bbox in ranked], [ref["bbox"] for ref in ref_groups[label]]
+                )
+                hits = match_boxes(ious, self.iou_threshold) >= 0
+                total_matches += int(hits.sum())
+                events[label].extend((score, hit) for (score, _), hit in zip(ranked, hits))
 
-            if text.startswith("[") or text.startswith("{"):
-                data = json.loads(text)
-                if isinstance(data, list):
-                    return list(data)
-                if isinstance(data, dict) and "objects" in data:
-                    objects = data["objects"]
-                    return list(objects) if isinstance(objects, list) else []
-
-            vp_pattern = (
-                r"<\|?ref\|?>([^<]+)<\|?/ref\|?>\s*<\|?box\|?>\s*\[\[([^\]]*)\]\]\s*<\|?/box\|?>"
-            )
-            vp_matches = re.findall(vp_pattern, text)
-            if vp_matches:
-                for label, coords_str in vp_matches:
-                    coords = [float(x.strip()) for x in coords_str.split(",")]
-                    detections.append({"label": label.strip(), "bbox": coords, "confidence": 1.0})
-                return detections
-
-            pattern = r"([^<]+?)<loc_(\d+)><loc_(\d+)><loc_(\d+)><loc_(\d+)>"
-            for label, x1, y1, x2, y2 in re.findall(pattern, text):
-                detections.append({
-                    "label": label.strip(),
-                    "bbox": [int(x1), int(y1), int(x2), int(y2)],
-                    "confidence": 1.0,
-                })
-        except Exception as e:
-            logger.warning(f"解析检测结果失败: {e}")
-        return detections
-
-    def _compute_basic_metrics(
-        self,
-        predictions: List[List[Dict]],
-        references: List[List[Dict]],
-    ) -> Dict[str, float]:
-        total_tp = total_fp = total_fn = 0
-        for pred_boxes, ref_boxes in zip(predictions, references):
-            tp, fp, fn = self._compute_matches(pred_boxes, ref_boxes)
-            total_tp += tp
-            total_fp += fp
-            total_fn += fn
-
-        precision = total_tp / (total_tp + total_fp) if (total_tp + total_fp) > 0 else 0.0
-        recall = total_tp / (total_tp + total_fn) if (total_tp + total_fn) > 0 else 0.0
-        f1 = 2 * precision * recall / (precision + recall) if (precision + recall) > 0 else 0.0
+        aps = []
+        for label, count in support.items():
+            ranked = sorted(events[label], key=lambda entry: entry[0], reverse=True)
+            hits = np.cumsum([hit for _, hit in ranked])
+            aps.append(sampled_ap(hits / np.arange(1, len(hits) + 1), hits / count))
+        precision = total_matches / total_predictions if total_predictions else 0.0
+        recall = total_matches / total_targets if total_targets else 0.0
+        total_boxes = total_predictions + total_targets
         return {
             "precision": precision,
             "recall": recall,
-            "f1": f1,
-            "true_positives": total_tp,
-            "false_positives": total_fp,
-            "false_negatives": total_fn,
+            "f1": 2 * total_matches / total_boxes if total_boxes else 0.0,
+            "true_positives": total_matches,
+            "false_positives": total_predictions - total_matches,
+            "false_negatives": total_targets - total_matches,
+            "mAP": float(np.mean(aps)) if aps else 0.0,
         }
 
-    def _compute_matches(
-        self,
-        pred_boxes: List[Dict],
-        ref_boxes: List[Dict],
-    ) -> Tuple[int, int, int]:
-        if not pred_boxes and not ref_boxes:
-            return 0, 0, 0
-        if not pred_boxes:
-            return 0, 0, len(ref_boxes)
-        if not ref_boxes:
-            return 0, len(pred_boxes), 0
-
-        iou_matrix = np.zeros((len(pred_boxes), len(ref_boxes)))
-        for i, pred_box in enumerate(pred_boxes):
-            for j, ref_box in enumerate(ref_boxes):
-                if pred_box.get("label") == ref_box.get("label"):
-                    iou_matrix[i, j] = self._compute_iou(pred_box["bbox"], ref_box["bbox"])
-
-        matched_pred: set[int] = set()
-        matched_ref: set[int] = set()
-        matches = []
-        for i in range(len(pred_boxes)):
-            for j in range(len(ref_boxes)):
-                if iou_matrix[i, j] >= self.iou_threshold:
-                    matches.append((iou_matrix[i, j], i, j))
-        matches.sort(reverse=True)
-
-        tp = 0
-        for _iou, i, j in matches:
-            if i not in matched_pred and j not in matched_ref:
-                matched_pred.add(i)
-                matched_ref.add(j)
-                tp += 1
-        return tp, len(pred_boxes) - tp, len(ref_boxes) - tp
-
-    def _compute_iou(self, box1: List[int], box2: List[int]) -> float:
-        x1_1, y1_1, x2_1, y2_1 = box1
-        x1_2, y1_2, x2_2, y2_2 = box2
-        x1_inter = max(x1_1, x1_2)
-        y1_inter = max(y1_1, y1_2)
-        x2_inter = min(x2_1, x2_2)
-        y2_inter = min(y2_1, y2_2)
-        if x2_inter <= x1_inter or y2_inter <= y1_inter:
-            return 0.0
-        inter_area = (x2_inter - x1_inter) * (y2_inter - y1_inter)
-        area1 = (x2_1 - x1_1) * (y2_1 - y1_1)
-        area2 = (x2_2 - x1_2) * (y2_2 - y1_2)
-        union_area = area1 + area2 - inter_area
-        return inter_area / union_area if union_area > 0 else 0.0
-
-    def _compute_map(
-        self,
-        predictions: List[List[Dict]],
-        references: List[List[Dict]],
-    ) -> float:
-        """Compute mAP using torchvision box_iou (no pycocotools required)."""
-        import torch
-        from collections import defaultdict as dd
-
-        if not predictions or not references:
-            return 0.0
-
-        try:
-            from torchvision.ops import box_iou
-        except ImportError:
-            logger.warning(missing_dependency_message("mAP计算", "torchvision"))
-            return 0.0
-
-        iou_threshold = 0.5
-        all_aps: List[float] = []
-        pred_by_class: Dict[str, List[Tuple[int, torch.Tensor, float]]] = dd(list)
-        gt_by_class: Dict[str, Dict[int, List[torch.Tensor]]] = dd(lambda: dd(list))
-
-        for image_idx, (pred_boxes, ref_boxes) in enumerate(zip(predictions, references)):
-            for pred in pred_boxes:
-                cat = pred.get("category") or pred.get("label") or "default"
-                bbox = pred.get("bbox", [0, 0, 0, 0])
-                score = float(pred.get("score", pred.get("confidence", 1.0)))
-                pred_by_class[cat].append(
-                    (image_idx, torch.tensor(bbox, dtype=torch.float32).unsqueeze(0), score)
-                )
-            for ref in ref_boxes:
-                cat = ref.get("category") or ref.get("label") or "default"
-                bbox = ref.get("bbox", [0, 0, 0, 0])
-                gt_by_class[cat][image_idx].append(
-                    torch.tensor(bbox, dtype=torch.float32).unsqueeze(0)
-                )
-
-        all_categories = set(pred_by_class.keys()) | set(gt_by_class.keys())
-        if not all_categories:
-            all_categories = {"default"}
-
-        for cat in all_categories:
-            preds = pred_by_class.get(cat, [])
-            gts = gt_by_class.get(cat, {})
-            total_gts = sum(len(image_gts) for image_gts in gts.values())
-            if total_gts == 0:
-                continue
-            if not preds:
-                all_aps.append(0.0)
-                continue
-
-            preds.sort(key=lambda x: x[2], reverse=True)
-            tp = torch.zeros(len(preds))
-            fp = torch.zeros(len(preds))
-            matched_gt_by_image: Dict[int, set[int]] = dd(set)
-
-            for i, (image_idx, pred_box, _score) in enumerate(preds):
-                image_gt_list = gts.get(image_idx, [])
-                if not image_gt_list:
-                    fp[i] = 1
-                    continue
-                image_gt_boxes = torch.cat(image_gt_list)
-                ious = box_iou(pred_box, image_gt_boxes).squeeze(0)
-                if ious.numel() == 0:
-                    fp[i] = 1
-                    continue
-                best_iou, best_j = ious.max(dim=0)
-                best_j_int = int(best_j.item())
-                if best_iou >= iou_threshold and best_j_int not in matched_gt_by_image[image_idx]:
-                    tp[i] = 1
-                    matched_gt_by_image[image_idx].add(best_j_int)
-                else:
-                    fp[i] = 1
-
-            tp_cumsum = tp.cumsum(dim=0)
-            fp_cumsum = fp.cumsum(dim=0)
-            recalls = tp_cumsum / total_gts
-            precisions = tp_cumsum / (tp_cumsum + fp_cumsum + 1e-8)
-            ap = 0.0
-            for t in torch.linspace(0, 1, 11):
-                if (recalls >= t).any():
-                    ap += precisions[recalls >= t].max().item()
-            all_aps.append(ap / 11.0)
-
-        return float(np.mean(all_aps)) if all_aps else 0.0
+    def _compute_map(self, predictions, references) -> float:
+        return self._score_detections(predictions, references)["mAP"]
 
 
 class OCRMetrics(MetricCalculator):

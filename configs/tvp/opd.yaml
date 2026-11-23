@@ -5,7 +5,7 @@
 # Use batch_size=1 and gradient accumulation for 24G GPUs.
 
 output_dir: "outputs/tvp/opd"
-student_model: "outputs/tvp/sft/final"
+student_model: "outputs/tvp/sft/final_model"
 allow_missing_teachers: true
 teacher_models:
   - "outputs/tvp/expert_grounding/final"   # ETwG: expert for grounding/counting

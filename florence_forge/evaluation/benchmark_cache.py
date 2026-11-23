@@ -46,9 +46,20 @@ class BenchmarkCache:
         cache_content = f"{dataset_name}_{task_type}_{config_str}"
         return hashlib.md5(cache_content.encode()).hexdigest()
 
-    def save_results(self, cache_key: str, results: Dict[str, Any]) -> None:
+    def evaluation_key(self, dataset_name: str, model_name: str) -> Optional[str]:
+        """Only reuse results for explicitly versioned weights and datasets."""
+        model_revision = self.config.get("model_revision")
+        dataset_revision = self.config.get("dataset_revisions", {}).get(dataset_name)
+        if not self.enable_incremental or not model_revision or not dataset_revision:
+            return None
+        return self.make_key(dataset_name, "mixed", {
+            "metric_version": 3, "model": model_name, "weights": model_revision,
+            "dataset": dataset_revision, "config": self.config,
+        })
+
+    def save_results(self, cache_key: Optional[str], results: Dict[str, Any]) -> None:
         """Save benchmark results to the incremental cache."""
-        if not self.enable_incremental:
+        if not self.enable_incremental or cache_key is None:
             return
 
         cache_file = self.cache_dir / f"{cache_key}.pt"
@@ -63,9 +74,9 @@ class BenchmarkCache:
         except Exception as e:
             logger.warning("保存缓存失败: %s", e)
 
-    def load_results(self, cache_key: str) -> Optional[Dict[str, Any]]:
+    def load_results(self, cache_key: Optional[str]) -> Optional[Dict[str, Any]]:
         """Load benchmark results from cache when available."""
-        if not self.enable_incremental:
+        if not self.enable_incremental or cache_key is None:
             return None
 
         cache_file_pt = self.cache_dir / f"{cache_key}.pt"

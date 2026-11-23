@@ -4,18 +4,20 @@
 """
 
 import logging
+from pathlib import Path
 import torch
 import torch.nn as nn
 from typing import Optional, Dict, Any, List, Union
 
 from PIL import Image
-from peft import LoraConfig, get_peft_model
+from peft import LoraConfig, PeftModel, get_peft_model
 
 logger = logging.getLogger(__name__)
 
 # 从 backends 模块导入公共工具函数（消除 model.py 与后端间的重复）
 
 
+from .adapter_checkpoint import check_full_model_destination, load_adapter_backend, local_adapter_dir
 from .config import ModelConfig
 from .tasks import get_task_config_typed
 from .backends import VLMBackendRegistry, BaseVLMBackend
@@ -35,6 +37,9 @@ class Florence2MultiTaskModel(nn.Module):
             config: 模型配置，新增可选字段 backend_name（默认 "florence-2"）
         """
         super().__init__()
+        local_path = Path(config.model_name).expanduser()
+        if local_path.is_dir():
+            config = config.model_copy(update={"model_name": str(local_path.resolve())})
         self.config = config
         self._backend: Optional[BaseVLMBackend] = None
         self.is_peft_model = False
@@ -72,6 +77,13 @@ class Florence2MultiTaskModel(nn.Module):
         """
         if self._backend is None:
             raise RuntimeError("后端未初始化，请先创建模型实例")
+        if self._backend._model is None:
+            checkpoint = Path(self.config.model_name)
+            adapter = local_adapter_dir(checkpoint)
+            if adapter is not None:
+                self._backend = load_adapter_backend(self.config, checkpoint, adapter, trainable=self.config.use_lora)
+                self.is_peft_model = True
+                return self
         self._backend.load()
         if getattr(self.config, 'use_lora', False) and not self.is_peft_model:
             self._setup_lora()
@@ -93,6 +105,8 @@ class Florence2MultiTaskModel(nn.Module):
         if self._backend is None:
             raise RuntimeError("后端未初始化，请检查配置")
         self._backend._model = value
+        self.is_peft_model = isinstance(value, PeftModel)
+        self._backend.is_peft_model = self.is_peft_model
 
     @property
     def processor(self):
@@ -150,11 +164,11 @@ class Florence2MultiTaskModel(nn.Module):
 
     def forward(self, input_ids: torch.Tensor, pixel_values: torch.Tensor,
                 attention_mask: Optional[torch.Tensor] = None,
-                labels: Optional[torch.Tensor] = None) -> Dict[str, torch.Tensor]:
+                labels: Optional[torch.Tensor] = None, **kwargs) -> Dict[str, torch.Tensor]:
         """前向传播（委托给后端）"""
         if self._backend is None:
             raise RuntimeError("后端未初始化，请检查配置")
-        return self._backend.forward(input_ids, pixel_values, attention_mask, labels)
+        return self._backend.forward(input_ids, pixel_values, attention_mask, labels, **kwargs)
 
     def generate(
         self,
@@ -219,9 +233,7 @@ class Florence2MultiTaskModel(nn.Module):
 
         # 生成
         generated_ids = self._backend.generate(
-            input_ids=inputs["input_ids"],
-            pixel_values=inputs["pixel_values"],
-            attention_mask=inputs.get("attention_mask"),
+            **inputs,
             max_new_tokens=max_new_tokens,
             num_beams=num_beams,
             do_sample=do_sample,
@@ -231,6 +243,12 @@ class Florence2MultiTaskModel(nn.Module):
         )
 
         # 解码
+        if isinstance(generated_ids, str):
+            return generated_ids if single_image else [generated_ids]
+        if self._backend.ARCHITECTURE_TYPE == "decoder_only":
+            answers = generated_ids[:, inputs["input_ids"].shape[1]:]
+            decoded = self._backend.decode(answers, skip_special_tokens=False)
+            return decoded[0] if single_image else decoded
         generated_text = self._backend.decode(generated_ids, skip_special_tokens=False)
 
         # 清理输出（移除输入 prompt）
@@ -256,9 +274,12 @@ class Florence2MultiTaskModel(nn.Module):
             "num_beams": task_config.num_beams
         }
         generation_kwargs.update(kwargs)
+        prompt = task_config.prompt
+        if self._backend is not None and self._backend.backend_name in {"groundingpi", "rex-omni", "wevisone-vl", "locateanything"}:
+            prompt = self._backend.get_task_prompt(task_name)
         return self.generate(
             images=images,
-            task_prompt=task_config.prompt,
+            task_prompt=prompt,
             text_input=text_input,
             **generation_kwargs
         )
@@ -294,6 +315,7 @@ class Florence2MultiTaskModel(nn.Module):
             return
 
         lora_config = LoraConfig(
+            revision=self.config.revision,
             r=self.config.lora_config.r,
             lora_alpha=self.config.lora_config.lora_alpha,
             target_modules=self.config.lora_config.target_modules,
@@ -331,6 +353,9 @@ class Florence2MultiTaskModel(nn.Module):
             raise RuntimeError("后端未初始化，请检查配置")
 
         logger.info(f"正在保存模型到: {save_directory}")
+        if not self.is_peft_model and not isinstance(self._backend._model, PeftModel):
+            if not getattr(self._backend._model, "_hf_peft_config_loaded", False):
+                check_full_model_destination(save_directory)
         self._backend.save_pretrained(save_directory)
         logger.info("模型保存完成")
     
@@ -339,7 +364,9 @@ class Florence2MultiTaskModel(nn.Module):
         cls,
         model_path: str,
         config: Optional[ModelConfig] = None,
-        is_peft_model: bool = False
+        is_peft_model: bool = False,
+        *,
+        is_trainable: bool = False,
     ) -> 'Florence2MultiTaskModel':
         """从检查点加载模型
 
@@ -347,24 +374,23 @@ class Florence2MultiTaskModel(nn.Module):
             model_path: 检查点路径
             config: 模型配置（可选，会从检查点自动推断）
             is_peft_model: 是否为 PEFT 模型
+            is_trainable: 重新加载本地适配器后是否继续训练其权重
 
         Returns:
             加载好的模型实例
         """
-        if config is None:
-            config = ModelConfig()
-            config.model_name = model_path
-
-        # 创建模型实例（延迟加载模式，不会自动加载模型）
+        checkpoint = Path(model_path)
+        config = config.model_copy() if config is not None else ModelConfig(model_name=str(checkpoint))
         model_instance = cls(config)
-
-        if model_instance._backend is None:
-            raise RuntimeError("后端未初始化，请检查配置")
-
-        # 通过后端加载检查点
-        logger.info(f"正在从检查点加载模型: {model_path}")
-        model_instance._backend.load_pretrained(model_path, is_peft_model=is_peft_model)
-        model_instance.is_peft_model = is_peft_model
+        adapter = local_adapter_dir(checkpoint)
+        if adapter is not None:
+            model_instance._backend = load_adapter_backend(config, checkpoint, adapter, trainable=is_trainable)
+            model_instance.is_peft_model = True
+        else:
+            if is_peft_model and checkpoint.is_dir():
+                raise ValueError(f"No adapter_config.json in {checkpoint}")
+            model_instance._backend.load_pretrained(model_path, is_peft_model=is_peft_model)
+            model_instance.is_peft_model = is_peft_model
 
         logger.info(f"模型加载完成，使用设备: {model_instance._backend.device}")
         return model_instance
@@ -393,7 +419,7 @@ class Florence2MultiTaskModel(nn.Module):
         if self._backend.model is None:
             raise RuntimeError("模型未加载，请先调用 backend.load() 或确保后端已加载模型")
         # 移动模型并同步后端设备状态
-        self.model = self.model.to(device)
+        self.model.to(device)
         self._backend._device = str(device) if isinstance(device, torch.device) else device
         return self
 
@@ -410,8 +436,7 @@ class Florence2MultiTaskModel(nn.Module):
             raise RuntimeError("后端未初始化，请检查配置")
         if self._backend.model is None:
             raise RuntimeError("模型未加载，请先调用 backend.load() 或确保后端已加载模型")
-        self.model.train(mode)
-        return self
+        return super().train(mode)
 
     def eval(self) -> 'Florence2MultiTaskModel':
         """设置评估模式
@@ -419,9 +444,4 @@ class Florence2MultiTaskModel(nn.Module):
         Returns:
             自身实例
         """
-        if self._backend is None:
-            raise RuntimeError("后端未初始化，请检查配置")
-        if self._backend.model is None:
-            raise RuntimeError("模型未加载，请先调用 backend.load() 或确保后端已加载模型")
-        self.model.eval()
-        return self
+        return self.train(False)

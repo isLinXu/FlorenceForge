@@ -207,47 +207,37 @@ def test_accelerate_cuda_training_step_smoke():
 
 @pytest.mark.skipif(not _has_accelerate(), reason="accelerate 未安装")
 @pytest.mark.skipif(not torch.cuda.is_available(), reason="CUDA 不可用")
-def test_multitask_trainer_v2_setup_and_one_training_step_cuda():
-    """v2 MultiTaskTrainer：setup_training + TrainingLoop 单步（CUDA）。"""
+def test_multitask_trainer_v2_setup_and_one_training_step_cuda(tmp_path):
+    from accelerate import Accelerator
+    from torch.utils.data import default_collate
     from florence_forge.training.trainer import MultiTaskTrainer
 
     class TinyModel(nn.Module):
-        def forward(self, input_ids=None, labels=None, **kwargs):
-            loss = input_ids.float().mean()
-            return type("Out", (), {"loss": loss})()
+        def __init__(self):
+            super().__init__()
+            self.scale = nn.Parameter(torch.ones(()))
 
-    batch = {
-        "input_ids": torch.randint(0, 10, (2, 8)),
-        "attention_mask": torch.ones(2, 8),
-        "labels": torch.randint(0, 10, (2, 8)),
-        "task_type": "CAPTION",
-    }
+        def forward(self, input_ids, labels, **kwargs):
+            loss = (self.scale * input_ids.float() - labels).square().mean()
+            return {"loss": loss}
 
-    class OneBatchLoader:
-        def __iter__(self):
-            return iter([batch])
+    class TinyDataset(list):
+        task_indices = {"CAPTION": [0, 1]}
+        task_weights = {"CAPTION": 1.0}
+        collate_fn = staticmethod(default_collate)
 
-        def __len__(self):
-            return 1
-
-    train_dataset = MagicMock()
-    train_dataset.__len__ = MagicMock(return_value=1)
-
-    config = TrainingConfig(device="cuda", num_epochs=1, batch_size=2)
-    config.max_grad_norm = 0.0
+    train_dataset = TinyDataset([
+        {"input_ids": torch.ones(8), "labels": torch.zeros(8), "task_type": "CAPTION"}
+        for _ in range(2)
+    ])
+    config = TrainingConfig(device="cuda", num_epochs=1, mixed_precision="no", output_dir=str(tmp_path))
+    config.data_settings.batch_size = 2
+    config.data_settings.num_workers = 0
     config.gradient_accumulation_steps = 1
-    config.logging_steps = 999
     config.use_callbacks = False
     config.use_lora = False
-
-    trainer = MultiTaskTrainer(
-        model=TinyModel(),
-        train_dataset=train_dataset,
-        val_dataset=None,
-        config=config,
-    )
+    trainer = MultiTaskTrainer(TinyModel(), train_dataset=train_dataset, config=config, accelerator=Accelerator())
     trainer.setup_training()
-    trainer.train_dataloader = OneBatchLoader()
 
     metrics = trainer.training_loop.train_epoch(
         train_dataloader=trainer.train_dataloader,
@@ -257,6 +247,7 @@ def test_multitask_trainer_v2_setup_and_one_training_step_cuda():
     )
     assert trainer.training_loop.global_step == 1
     assert "loss" in metrics
+    trainer.checkpoint_manager.cleanup()
 
 
 @pytest.mark.skipif(

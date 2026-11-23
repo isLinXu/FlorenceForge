@@ -19,6 +19,8 @@ import logging
 from typing import Any, Callable, Dict, List, Optional
 
 import torch
+
+from ..core.backends.seq2seq import is_encoder_decoder
 import torch.nn as nn
 import torch.nn.functional as F
 from torch.utils.data import DataLoader
@@ -52,10 +54,16 @@ class GRPOTrainer:
         reward_weights: Optional[List[float]] = None,
         normalize_rewards: bool = True,
     ):
+        self.encoder_decoder = is_encoder_decoder(model)
         self.model = model
         self.ref_model = ref_model
         self.tokenizer = tokenizer
         self.reward_fns = reward_fns
+        if group_size < 2:
+            raise ValueError("GRPO requires at least two rollouts per group")
+        if max_grad_norm < 0:
+            raise ValueError("max_grad_norm must be nonnegative")
+        self.max_grad_norm = max_grad_norm
         self.group_size = group_size
         self.kl_coeff = kl_coeff
         self.clip_eps = clip_eps
@@ -117,7 +125,7 @@ class GRPOTrainer:
         attention_mask: torch.Tensor,
         max_new_tokens: int = 512,
         **kwargs,
-    ) -> List[str]:
+    ) -> torch.Tensor:
         """Generate ``group_size`` rollouts per prompt in a single batched call.
 
         Instead of issuing ``group_size`` sequential ``generate()`` calls (which
@@ -154,15 +162,15 @@ class GRPOTrainer:
                 eos_token_id=self.tokenizer.eos_token_id,
                 **kwargs_rep,
             )
-            new_tokens = outputs[:, input_ids_rep.shape[1]:]
-            all_texts = self.tokenizer.batch_decode(new_tokens, skip_special_tokens=False)
+            # HF seq2seq generation starts with a single decoder-start token.
+            prefix_length = 1 if self.encoder_decoder else input_ids_rep.shape[1]
+            return outputs[:, prefix_length:]
         finally:
             if was_training:
                 self.model.train()
             if original_use_cache is not None and hasattr(self.model, 'config'):
                 self.model.config.use_cache = original_use_cache
 
-        return list(all_texts)
 
     # ------------------------------------------------------------------
     # Reward computation
@@ -210,6 +218,18 @@ class GRPOTrainer:
     ) -> torch.Tensor:
         """Compute per-sequence log probabilities for response tokens."""
 
+        if self.encoder_decoder:
+            targets = full_input_ids[:, prompt_len:]
+            response_mask = attention_mask[:, prompt_len:]
+            outputs = model(
+                pixel_values=pixel_values, input_ids=full_input_ids[:, :prompt_len],
+                attention_mask=attention_mask[:, :prompt_len],
+                labels=targets.masked_fill(response_mask == 0, -100), **kwargs,
+            )
+            log_probs = F.log_softmax(outputs.logits.float(), dim=-1)
+            token_scores = log_probs.gather(-1, targets.unsqueeze(-1)).squeeze(-1)
+            return (token_scores * response_mask).sum(-1) / response_mask.sum(-1).clamp_min(1)
+
         outputs = model(
             pixel_values=pixel_values,
             input_ids=full_input_ids,
@@ -246,7 +266,7 @@ class GRPOTrainer:
         batch_size = input_ids.shape[0]
 
         # 1. Generate rollouts
-        rollouts = self._generate_rollouts(
+        rollout_ids = self._generate_rollouts(
             pixel_values, input_ids, attention_mask, max_new_tokens, **kwargs
         )
 
@@ -254,6 +274,7 @@ class GRPOTrainer:
         metadata_repeated = []
         for meta in metadata_list:
             metadata_repeated.extend([meta] * self.group_size)
+        rollouts = self.tokenizer.batch_decode(rollout_ids, skip_special_tokens=False)
         rewards = self._compute_rewards(rollouts, metadata_repeated)
 
         # 3. Group-relative advantages
@@ -263,16 +284,12 @@ class GRPOTrainer:
         advantages = (rewards_grouped - mean_rewards) / std_rewards
         advantages = advantages.view(-1)
 
-        # 4. Re-tokenize rollouts
-        rollout_tokens = self.tokenizer(
-            rollouts,
-            return_tensors="pt",
-            padding=True,
-            truncation=True,
-            max_length=max_new_tokens,
-        )
-        rollout_ids = rollout_tokens["input_ids"].to(self.device)
-        rollout_mask = rollout_tokens["attention_mask"].to(self.device)
+        # Score the sampled IDs directly, including the first EOS and excluding padding.
+        eos = rollout_ids.eq(self.tokenizer.eos_token_id)
+        rollout_mask = (eos.long().cumsum(dim=1) - eos.long()).eq(0)
+        if self.tokenizer.pad_token_id != self.tokenizer.eos_token_id:
+            rollout_mask &= rollout_ids.ne(self.tokenizer.pad_token_id)
+        rollout_mask = rollout_mask.to(attention_mask.dtype)
 
         prompt_ids_repeated = input_ids.repeat_interleave(self.group_size, dim=0)
         prompt_mask_repeated = attention_mask.repeat_interleave(self.group_size, dim=0)
@@ -312,7 +329,8 @@ class GRPOTrainer:
 
         self.optimizer.zero_grad()
         loss.backward()
-        torch.nn.utils.clip_grad_norm_(self.model.parameters(), 1.0)
+        if self.max_grad_norm:
+            torch.nn.utils.clip_grad_norm_(self.model.parameters(), self.max_grad_norm)
         self.optimizer.step()
 
         return {
