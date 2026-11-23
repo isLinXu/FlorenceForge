@@ -1,0 +1,12 @@
+{
+  "seeds": [
+    314159,
+    271828,
+    161803
+  ],
+  "training": "Per task 48 original positives plus 24 new positives ranked by box count then area (cup), or minimum box area then box count (traffic), and 24 randomly selected original negative images. 192 unique train images total, 48 optimization steps. Fixed train images for all seeds. No heldout images used for selection.",
+  "evaluation": "Exploratory reuse of the prior COCO val2017 holdout, 64 positives and 64 negatives per task. Compare each candidate against base and previously archived balanced adapter. Require strictly better recall and lower negative-alarm count compared with base, plus no more invalid outputs. Also report comparison to balanced adapter. No further tuning on holdout.",
+  "seed_sampling": 706121,
+  "learning_rate": 0.0002,
+  "independent_validation": "Additional previously unused COCO val2017 images, traffic 16 positive/16 negative, cup 64 positive/64 negative, sampled before observing any new results with seed 438781. Disjoint by ID and image SHA256 from both previous cases, all training images, and each other. Run base, prior balanced adapter and three fixed new candidates on all images. Paired comparison gate is higher recall and lower negative-image alarms against base, with no greater invalid output count. Small traffic sample limits inference."
+}

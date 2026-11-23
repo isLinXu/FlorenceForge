@@ -1,0 +1,112 @@
+{
+  "protocol_sha256": "aa2f7655ed5ccddf1c0d0270568e2d8f903c1f5974e63849c8d8c1072a75c973",
+  "tasks": {
+    "traffic": {
+      "images": 29,
+      "valid_images": 29,
+      "positive_images": 18,
+      "negative_images": 11,
+      "invalid": {},
+      "rescue_counts": {},
+      "threshold": 2,
+      "cohort_sha256": "1e405bcf0ba1384ca5ca721bcdbc80d8560a34d01160a920d516665f8bc4b682",
+      "prediction_sha256": {
+        "base": "9c10ac4c8b266ea443e041fbff54f6eb1d5d3e91000d12a2ebc088db52d73673",
+        "balanced": "03896cb6d457473c6df189cc49165d75a0a2c9663cb8edd1c5b781f9f86adb00"
+      },
+      "scores": {
+        "base": {
+          "precision": 0.6470588235294118,
+          "recall": 0.8301886792452831,
+          "f1": 0.7272727272727273,
+          "true_positives": 44,
+          "false_positives": 24,
+          "false_negatives": 9,
+          "mAP": 0.606163286428941,
+          "negative_images_with_false_alarms": 0,
+          "positive_false_positive_boxes": 24
+        },
+        "balanced": {
+          "precision": 0.6716417910447762,
+          "recall": 0.8490566037735849,
+          "f1": 0.75,
+          "true_positives": 45,
+          "false_positives": 22,
+          "false_negatives": 8,
+          "mAP": 0.6207985150095806,
+          "negative_images_with_false_alarms": 0,
+          "positive_false_positive_boxes": 22
+        },
+        "gated": {
+          "precision": 0.6617647058823529,
+          "recall": 0.8490566037735849,
+          "f1": 0.743801652892562,
+          "true_positives": 45,
+          "false_positives": 23,
+          "false_negatives": 8,
+          "mAP": 0.6148315631237833,
+          "negative_images_with_false_alarms": 0,
+          "positive_false_positive_boxes": 23
+        },
+        "rescue": {
+          "precision": 0.6617647058823529,
+          "recall": 0.8490566037735849,
+          "f1": 0.743801652892562,
+          "true_positives": 45,
+          "false_positives": 23,
+          "false_negatives": 8,
+          "mAP": 0.6148315631237833,
+          "negative_images_with_false_alarms": 0,
+          "positive_false_positive_boxes": 23
+        }
+      },
+      "comparisons": {
+        "base": {
+          "paired_f1_delta_95pct": [
+            0.0,
+            0.04468570688244544
+          ],
+          "recall_delta_95pct": [
+            0.0,
+            0.05769230769230771
+          ],
+          "negative_alarm_rate_delta_95pct": [
+            0.0,
+            0.0
+          ],
+          "recall_up_alarm_not_increased": true
+        },
+        "balanced": {
+          "paired_f1_delta_95pct": [
+            -0.016402116402116418,
+            0.0
+          ],
+          "recall_delta_95pct": [
+            0.0,
+            0.0
+          ],
+          "negative_alarm_rate_delta_95pct": [
+            0.0,
+            0.0
+          ],
+          "recall_up_alarm_not_increased": false
+        },
+        "gated": {
+          "paired_f1_delta_95pct": [
+            0.0,
+            0.0
+          ],
+          "recall_delta_95pct": [
+            0.0,
+            0.0
+          ],
+          "negative_alarm_rate_delta_95pct": [
+            0.0,
+            0.0
+          ],
+          "recall_up_alarm_not_increased": false
+        }
+      }
+    }
+  }
+}

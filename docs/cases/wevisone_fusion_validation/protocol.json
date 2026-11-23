@@ -1,0 +1,11 @@
+{
+  "objective": "Validate the previously fixed gated fusion rule on previously unseen COCO validation images, without task-scene filtering.",
+  "tasks": {
+    "traffic": "traffic light",
+    "cup": "cup"
+  },
+  "selection": "From COCO val2017, select 64 positives and 64 negatives per task by sorted ID then seeded shuffle 917143. Exclude images with target crowd annotations, and exclude all prior case members and any duplicate image bytes across both tasks. Keep original COCO image context unrestricted. Annotated negatives may include unlabelled objects.",
+  "rule": "Use archived WeVisOne base and balanced adapter, greedy 128 new tokens, project normalized box format. If either output is invalid, mark the pair invalid. When the adapter returns boxes, retain them and add non-overlapping base boxes using previously published fixed IoU threshold 0.5. No parameters tuned on this cohort.",
+  "primary_comparison": "Fused versus balanced adapter, compare object recall and count of negative images with false alarms. Report changes and paired stratified 95% bootstrap intervals and number of invalid image pairs. Report box FP and F1. Also report base comparator. Apply no further selection on this set.",
+  "limitations": "This evaluates the selected rule on a fresh COCO image sample, not an external dataset. Model pretraining exposure to COCO is unknown. The two tasks share a corpus and deliberately balanced positive/negative samples; results are not deployment rates."
+}

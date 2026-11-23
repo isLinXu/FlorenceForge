@@ -1,0 +1,11 @@
+{
+  "status": "Exploratory second experiment added after observing the three 2e-4 candidate results on the previous holdout, before reviewing independent-set scores.",
+  "seeds": [
+    314159,
+    271828,
+    161803
+  ],
+  "training": "Identical frozen 192 training images, 48 steps, LoRA hyperparameters and seed list to protocol.json; only optimizer learning rate changed from 0.0002 to 0.00002.",
+  "evaluation": "Run on both previously used holdout and separately frozen independent holdout, comparing each seed to the existing base and balanced adapter. No claim of confirmatory evidence from the reused holdout. The independent images remain untouched when specifying this extra comparison, but are shared among all tested candidates and cannot independently validate a choice made using their scores.",
+  "gate": "Candidate recall strictly higher and false-alarm-image count strictly lower than base, with no increase in invalid outputs."
+}

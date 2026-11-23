@@ -1,0 +1,5 @@
+{
+  "status": "Exploratory comparison specified after observing the initial three-seed results and the independent base/balanced summaries. Applies to the already archived base and balanced predictions, no training.",
+  "rule": "If balanced predicts no boxes, output no boxes. Otherwise add base boxes to balanced boxes, retaining balanced boxes first and discard each base box having IoU >=0.5 with any retained box. Apply same fixed rule to every image and both evaluation cohorts.",
+  "comparisons": "Compare the fused output with the base and balanced adapter on the same images. Require higher box recall and strictly fewer negative images with false alarms against base, and report comparison to balanced; no retuning or selection. These sets are reused and results are exploratory."
+}

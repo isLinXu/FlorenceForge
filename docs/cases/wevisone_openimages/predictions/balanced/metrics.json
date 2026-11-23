@@ -1,0 +1,13 @@
+{
+  "traffic": {
+    "precision": 0.6716417910447762,
+    "recall": 0.8490566037735849,
+    "f1": 0.75,
+    "true_positives": 45,
+    "false_positives": 22,
+    "false_negatives": 8,
+    "mAP": 0.6207985150095806,
+    "negative_images_with_false_alarms": 0,
+    "invalid_outputs": 0
+  }
+}

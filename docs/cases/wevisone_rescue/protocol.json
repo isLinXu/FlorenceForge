@@ -1,0 +1,7 @@
+{
+  "purpose": "Validate fixed proposal-count rescue of missed detections when the existing balanced adapter outputs empty.",
+  "selection": "Thresholds selected from the previous and independent development cohorts after examining base and adapter predictions. Traffic lights use minimum 2 base boxes; cups use minimum 4. Both thresholds had at least one recovered labeled box and zero additional negative-image alarms in the two development cohorts. No optimization on the new cohort.",
+  "rule": "If balanced adapter has at least one valid box, apply the previously published gated_box_fusion rule (same-label IoU 0.5). If it outputs no boxes, return every base prediction only if base emitted at least 2 traffic-light or 4 cup boxes; otherwise return empty. Reject malformed input predictions.",
+  "validation": "Fresh samples drawn from COCO train2017 with 64 positive and 64 negative per task, seed 516029, excluding every earlier FlorenceForge case member by image ID and content SHA256 and excluding target crowds. The public base checkpoint may have encountered COCO during pretraining. Context unrestricted, prevalence 50%.",
+  "comparison": "Compare base, old balanced adapter, prior gated fusion, and rescue fusion on exactly paired images. Primary comparison is rescue vs old gated fusion: higher recall and no increase in negative-image alarms. Also report number of added alarm images, total false positive boxes, F1, image-level stratified paired bootstrap intervals, invalid outputs. No retuning based on validation."
+}

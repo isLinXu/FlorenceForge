@@ -1,0 +1,42 @@
+{
+  "traffic": {
+    "base": {
+      "positive_images": 64,
+      "images_without_boxes": 3,
+      "images_with_misses": 50,
+      "images_without_matches": 13,
+      "missed_boxes": 128,
+      "multiple_object_images": 59,
+      "missed_boxes_in_multiple_object_images": 126
+    },
+    "balanced": {
+      "positive_images": 64,
+      "images_without_boxes": 12,
+      "images_with_misses": 50,
+      "images_without_matches": 16,
+      "missed_boxes": 130,
+      "multiple_object_images": 59,
+      "missed_boxes_in_multiple_object_images": 127
+    }
+  },
+  "cup": {
+    "base": {
+      "positive_images": 64,
+      "images_without_boxes": 0,
+      "images_with_misses": 21,
+      "images_without_matches": 6,
+      "missed_boxes": 47,
+      "multiple_object_images": 34,
+      "missed_boxes_in_multiple_object_images": 43
+    },
+    "balanced": {
+      "positive_images": 64,
+      "images_without_boxes": 12,
+      "images_with_misses": 28,
+      "images_without_matches": 13,
+      "missed_boxes": 62,
+      "multiple_object_images": 34,
+      "missed_boxes_in_multiple_object_images": 54
+    }
+  }
+}

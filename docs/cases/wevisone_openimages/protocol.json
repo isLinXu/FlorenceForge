@@ -1,0 +1,8 @@
+{
+  "purpose": "Exploratory cross-dataset validation of the unchanged traffic-light fusion policy.",
+  "dataset": "Open Images V7 validation: all locally available non-group traffic-light box positives and human-verified negatives, after excluding hashes of earlier cohorts.",
+  "predictions": "WeVisOne-VL-2B base and existing balanced adapter, greedy max_new_tokens=128, unchanged prior traffic-light prompt.",
+  "policy": "Existing gated fusion and rescue policy with threshold 2 are fixed from the previous COCO development cohorts; no tuning on these examples.",
+  "comparison": "IoU 0.5, paired exact valid outputs, instance recall, negative image alarms, false-positive boxes and 95% stratified paired bootstrap intervals. Invalid outputs excluded jointly and counted.",
+  "limitations": "Small opportunistic sample, pretrained-data exposure unknown, Open Images labels may not be exhaustive and distribution differs from target deployment."
+}

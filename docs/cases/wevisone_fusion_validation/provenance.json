@@ -1,0 +1,67 @@
+{
+  "base_repository": "tencent-community/WeVisOne-VL-2B",
+  "model_files": {
+    "LICENSE": {
+      "sha256": "097f84bbe01f4d987e3342ef0810f98bbbe23bc9c9e53c4003afb74507804269",
+      "revision": "9b17c86d86cbbc65881ec08c9dc084d1d622cc50",
+      "size": 24539
+    },
+    "README.md": {
+      "sha256": "4d68a3d72e5b4aaed9be503d560b1754d28f636ac445e789734c2a723036d91f",
+      "revision": "4e33910cc5f2caff2132468fdbff738ac5c889ad",
+      "size": 3566
+    },
+    "chat_template.jinja": {
+      "sha256": "3636d0f0bd6bef02654cdffdc447b79cb2cef8ab02cc75267345946291a489e4",
+      "revision": "e5f8182c9d3c03509315a3781e3fb5b593fe0a2d",
+      "size": 5292
+    },
+    "config.json": {
+      "sha256": "c50561386446ad7a1b2d61b662d25adfa399acbda713dd78eca8a9696c7e1bea",
+      "revision": "845275e125cf5865fc276cb849cc53e81eb4148e",
+      "size": 1656
+    },
+    "configuration.json": {
+      "sha256": "7f5e4dab8f262b1731914cb110764c86dbfc0459a136de7cc3ae4ae375edc828",
+      "revision": "5f6dbab415e4bf26718e86d16026a62c725e2887",
+      "size": 76
+    },
+    "generation_config.json": {
+      "sha256": "ddecce697daef029e7e64a792e31a20541e050978a5a12216e07ca3e8e594b58",
+      "revision": "dd16b41383875db83b95a61c51b6d3e69e4032c3",
+      "size": 227
+    },
+    "mask_decoder.pt": {
+      "sha256": "5d42d641f5c493e1d3f48869d36f9d74ac2ba2fbd5146db8de513f19084a469f",
+      "revision": "f964d68f4250875885ca168c4e5404456d98475b",
+      "size": 38141525
+    },
+    "model.safetensors": {
+      "sha256": "5a843ab41b29946a712608a8f27e04149c5923d979d93973dac14ca4565f5f9e",
+      "revision": "ff9b9757b5c4a1d9118b2f76e88ec12b58b2aacb",
+      "size": 4883565184
+    },
+    "processor_config.json": {
+      "sha256": "bfbc24af59a3e73a9cd0653b8d4ae758dfaec4e3e6c15dfb1c6c8ee8d5683c85",
+      "revision": "5915798f5ca96dce190b5b662142e76f805544ca",
+      "size": 1220
+    },
+    "tokenizer.json": {
+      "sha256": "3bb172429b952469b51c64783f52fa01c26d1b30f1f31a4693e385a43f9cfc5e",
+      "revision": "90260fee31041df57fd58a366787566a0480ce2d",
+      "size": 11607393
+    },
+    "tokenizer_config.json": {
+      "sha256": "064277e04934ac9c98e66f7325c4854cf225574b32a6d7bba21af2b06ed28ea5",
+      "revision": "f943f6046691799046bcdf164aef6bcb3d74eede",
+      "size": 574
+    }
+  },
+  "adapter_sha256": "43e0eb79eecdd0f1e98253397cb47e428e520192b55656be268def96b32dab4f",
+  "adapter_training": "docs/cases/wevisone/training.json",
+  "python": "3.12.3",
+  "transformers": "5.7.0",
+  "torch": "2.5.1+cu124",
+  "precision": "bfloat16",
+  "device": "NVIDIA GeForce RTX 4090 D"
+}

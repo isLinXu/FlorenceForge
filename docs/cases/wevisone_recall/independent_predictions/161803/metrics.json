@@ -1,0 +1,24 @@
+{
+  "traffic": {
+    "precision": 0.6326530612244898,
+    "recall": 0.49206349206349204,
+    "f1": 0.5535714285714286,
+    "true_positives": 31,
+    "false_positives": 18,
+    "false_negatives": 32,
+    "mAP": 0.2901353965183752,
+    "negative_images_with_false_alarms": 0,
+    "invalid_outputs": 0
+  },
+  "cup": {
+    "precision": 0.8641975308641975,
+    "recall": 0.4069767441860465,
+    "f1": 0.5533596837944664,
+    "true_positives": 70,
+    "false_positives": 11,
+    "false_negatives": 102,
+    "mAP": 0.42342349599127904,
+    "negative_images_with_false_alarms": 0,
+    "invalid_outputs": 0
+  }
+}
