@@ -1,0 +1,8 @@
+{
+  "cohort_sha256": "3245328ffa4ab6768228ebe421ed38b689737a68677ab2dd7faca4b55c169de3",
+  "annotation_sha256": "610fce4944abdeb15354cc765333805529359d12d88f2f711393ca586901d01d",
+  "selection": "512 positive COCO train2017 images, each with non-crowd car, excluding traffic-light crowd and previous project JSONL IDs and image SHA-256; seed 26112301",
+  "collection": "Run adapter on every image; only when its output is valid and parses to zero boxes, call base once. Greedy, 128 tokens, BF16, GPU-synchronized calls. All failures recorded.",
+  "evaluation": "Report valid adapter empty count and base results for those images only, IoU 0.5 matching, no threshold selection or model tuning.",
+  "limitations": "Mining data only, positive labels only, no false-alarm estimates; not scene or pretraining disjoint; prior ID/hash exclusion depends on project manifests; annotations may be incomplete."
+}

@@ -1,0 +1,37 @@
+{
+  "protocol_sha256": "20b42025ac7d2dd71f1521c3b3fa70ccf7d039940270fe0aa988417d4fa5ce53",
+  "records_sha256": "94991953f6897f95c08f7ba56ffc57fc79227b94537672facc69d3ecec1048fb",
+  "images": 7,
+  "valid_images": 7,
+  "invalid": [],
+  "crop_calls": 28,
+  "scores": {
+    "adapter": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "true_positives": 0,
+      "false_positives": 0,
+      "false_negatives": 7,
+      "mAP": 0.0
+    },
+    "base": {
+      "precision": 0.14285714285714285,
+      "recall": 0.14285714285714285,
+      "f1": 0.14285714285714285,
+      "true_positives": 1,
+      "false_positives": 6,
+      "false_negatives": 6,
+      "mAP": 0.045454545454545456
+    },
+    "crops": {
+      "precision": 1.0,
+      "recall": 0.42857142857142855,
+      "f1": 0.6,
+      "true_positives": 3,
+      "false_positives": 0,
+      "false_negatives": 4,
+      "mAP": 0.45454545454545453
+    }
+  }
+}

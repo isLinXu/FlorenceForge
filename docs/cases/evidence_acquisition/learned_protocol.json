@@ -1,0 +1,7 @@
+{
+  "purpose": "Exploratory learned action controller alongside fixed evidence acquisition; not a fine-tuned Florence agentic model.",
+  "training": "24 COCO dev examples only, of which only images with nonempty adapter boxes are eligible. Features computed from adapter output alone: box count, mean/min/max normalized box area, mean center x/y. Binary label is 1 if always-gated fusion increases matched true-positive boxes by more than it increases false-positive boxes versus the adapter on that dev example. Ground truth used only for training labels, never runtime features.",
+  "learner": "StandardScaler and sklearn LogisticRegression(C=1, random_state=314159), no parameter search; probability >=0.5 calls the base model. Empty adapter output always abstains without base call. If training has only one class, use constant classifier and report it.",
+  "evaluation": "Fixed pretrained classifier on archived 64-image holdout; compare adapter-only, always fusion and learned controller; measure per-image matched counts, negative-image alarms, abstentions and simulated calls. Do not use holdout for selection; holdout has been used previously and is not independent.",
+  "limitations": "The tiny development set cannot support claims of reliable learned policy, generalization or agentic Florence training; score is not calibrated, and replay call counts exclude runtime."
+}

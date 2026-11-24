@@ -1,0 +1,7 @@
+{
+  "selection": "COCO train2017; seed 3112501; contains non-crowd car; excludes traffic-light crowd, previous case ID and image SHA; 32 positive and 32 negative each in development and test.",
+  "annotation_sha256": "610fce4944abdeb15354cc765333805529359d12d88f2f711393ca586901d01d",
+  "cohort_sha256": "347907b5f822af29821074170c6493c00b031389490dd9b91deca93cc01318f7",
+  "selection_prior_unique_ids": 1544,
+  "limitation": "disjoint from project cases and adapter training by ID and bytes; not scene-disjoint; base pretraining exposure unknown; forced 50% prevalence."
+}

@@ -1,0 +1,6 @@
+{
+  "population": "All 32 negative-label images in agentic_live_validation that produced a valid empty primary output; determine the exact count before model inference. Previously inspected cohort; no negative crop outputs have been observed.",
+  "action": "Exactly the four overlapping adapter crops and deterministic reprojection and IoU deduplication specified in protocol.json; retain each crop's raw output and errors.",
+  "comparison": "Compare crop outputs against labels on these empty-primary negative images; count images with at least one false positive and total false positive boxes. No target annotations means not necessarily truly negative.",
+  "limitations": "Conditioned on primary abstention and annotation; selected prior project COCO train cohort, not scene or pretraining disjoint, and four additional model calls per image. No threshold tuning."
+}

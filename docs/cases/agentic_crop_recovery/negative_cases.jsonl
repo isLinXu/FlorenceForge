@@ -1,0 +1,31 @@
+{"boxes": [], "false_positives": 0, "id": 208585, "image_sha256": "8782091b738cd89d327079936611f750ae04cf7b051726c1e8ab17510a42ec10"}
+{"boxes": [], "false_positives": 0, "id": 188443, "image_sha256": "37adfcfcc6604a161ace833698bab01bc1639fa174289d02f3f54d67331e573e"}
+{"boxes": [], "false_positives": 0, "id": 258382, "image_sha256": "16584d2ab25fa0822d3e2b0decb90cfb585325420f4cb2f6f31833f7c49ce20d"}
+{"boxes": [], "false_positives": 0, "id": 324688, "image_sha256": "5de311bbc92c67b09c6a885872f1e1d4a65aadecb765bb28247281b49b55a53f"}
+{"boxes": [], "false_positives": 0, "id": 329515, "image_sha256": "2220f65a38880a42ef503f2cf9967a3c01c664bea1dd6544b227bbaa4cfe6a0d"}
+{"boxes": [], "false_positives": 0, "id": 353933, "image_sha256": "adb76d2add0921a2a14d1b1cbf0bc2448680ad6373d42c7b08e30f32214428ee"}
+{"boxes": [], "false_positives": 0, "id": 80117, "image_sha256": "be900792fcceb6900e006c44d4bb006a887bafa631e9774eceb45f0b6b4ece69"}
+{"boxes": [], "false_positives": 0, "id": 84386, "image_sha256": "7bb46ab9961d2a9035bab5730348ad170a012b77c0a0e8fe9dd3f3cf4de33bf0"}
+{"boxes": [], "false_positives": 0, "id": 45864, "image_sha256": "4995e013f767be537b01361a8ad65e916f5679831bb32912456463fc5ab19119"}
+{"boxes": [], "false_positives": 0, "id": 429745, "image_sha256": "71b10053ad52189ed985d6cbf760a8c9deb64d786b3d7342ec21a3b41791dbe5"}
+{"boxes": [], "false_positives": 0, "id": 245051, "image_sha256": "6299635ba61ff752938948571207df9ba84cf530e0923e4a59099b9e8a1540fe"}
+{"boxes": [], "false_positives": 0, "id": 477042, "image_sha256": "c4a690c167ccd10669e204d923f787d33131c90f8ee903a1335573fce73b31f7"}
+{"boxes": [], "false_positives": 0, "id": 178651, "image_sha256": "a7918b41c0706a520504084b9373d71ef68254b13e582355d9a8444011a9ffc2"}
+{"boxes": [{"bbox": [513, 102, 523, 270], "label": "traffic light"}, {"bbox": [532, 301, 539, 397], "label": "traffic light"}], "false_positives": 2, "id": 521386, "image_sha256": "6633f44595bf451bfe1653ab87c91a3cac14662fd0cec9fe7495cf860f3ddbf8"}
+{"boxes": [], "false_positives": 0, "id": 556666, "image_sha256": "b0687a946a5bc4f7794d7f2a02947c4a01c56648482b6271061ecd9135cffedf"}
+{"boxes": [], "false_positives": 0, "id": 377626, "image_sha256": "f7a6b627eaf1dcdcffd119d7047843e23821030c0c2c57fddb5b34e1f699a07a"}
+{"boxes": [], "false_positives": 0, "id": 207219, "image_sha256": "66f535de06d9a73fd1703d53f999bfde6cdee0c3d18ad4e328ecc0f0665a12c2"}
+{"boxes": [], "false_positives": 0, "id": 562171, "image_sha256": "1376fcedaa6335e368d3805f16d50c7c8744ff4e9a354501e47d3faa5a4b8a1e"}
+{"boxes": [], "false_positives": 0, "id": 127074, "image_sha256": "6431eb02677dfb219fa3d2db5efee6cabf55c1afab7464a2925ad62447eb78b2"}
+{"boxes": [], "false_positives": 0, "id": 304008, "image_sha256": "ddf7692c899ef944256c7af2ea7b5ef66e2f30be5682b48762baadac45906d7f"}
+{"boxes": [], "false_positives": 0, "id": 265168, "image_sha256": "c63a6daaa8a75e9d07e4885c8c5a3920e5d8018b9b1381f5b0074f7b9403fb55"}
+{"boxes": [{"bbox": [696, 762, 701, 775], "label": "traffic light"}], "false_positives": 1, "id": 580825, "image_sha256": "63dcae4a40bff5533e32cc43ad420f3bf7ce3e326d6eafebe4159e75207e097f"}
+{"boxes": [], "false_positives": 0, "id": 85004, "image_sha256": "b0d1d61850339e65b769adc37eaf28c8054a511d273807f6ae60fe1036c4888e"}
+{"boxes": [{"bbox": [287, 398, 304, 407], "label": "traffic light"}], "false_positives": 1, "id": 96689, "image_sha256": "8c11e34a411600d4bb54294aee0e1e40a913009865a142142d6cb682195b512c"}
+{"boxes": [], "false_positives": 0, "id": 232724, "image_sha256": "9cf60c766a308bdadbab17571d1dcf9f1f078c0a3129a0afe20c4ab686d4f980"}
+{"boxes": [], "false_positives": 0, "id": 355956, "image_sha256": "f6befc94217638207cace3269e8190ebce74d8bec4573ede4fdac4f4430dfc16"}
+{"boxes": [], "false_positives": 0, "id": 86530, "image_sha256": "e97d0aded64b790fa85e86be6598ff90d24c2ce7771239440ec27bc05131fd73"}
+{"boxes": [], "false_positives": 0, "id": 537772, "image_sha256": "95eae659bb2f002197d8d3e939ee2aa2949526d53eb063b5e105ac3c600104f9"}
+{"boxes": [], "false_positives": 0, "id": 77074, "image_sha256": "181b80309f3f149c6319e60eedc1268a76a0635fbb1a3d34f560c71d6c21a195"}
+{"boxes": [], "false_positives": 0, "id": 574961, "image_sha256": "164be2f30f9bbaa256684491472007f9faf9a45fb7f87c5848a3d5053525a4cb"}
+{"boxes": [], "false_positives": 0, "id": 493483, "image_sha256": "a9a3a2f150b6b2130b4a7d1ede33f60c1dbe99473ae7595f0ef343b2c63d7a72"}

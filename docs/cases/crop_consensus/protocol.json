@@ -1,0 +1,8 @@
+{
+  "purpose": "Explore whether agreement between distinct crop predictions reduces false positives from nonempty crop acquisition.",
+  "data": "Use the previously inspected nonempty_crop_acquisition 128-image paired trajectories, stratified-shuffled seed 26112405 into development and test of 32 positive plus 32 unannotated negative each. This split is exploratory, not blind validation.",
+  "rules": "Keep all primary detections. For nonempty primary, acquire all four crops and reproject every crop box; retain a supplemental crop box only if a box from a different crop has IoU >= 0.2, 0.3, or 0.5, respectively. Use gated IoU 0.5 fusion in original crop and prediction order, to remove duplicates against primary and previously retained boxes. Also compare ungated support and adapter-only. Distinct crop agreement is not confidence calibration.",
+  "selection": "Among consensus candidates that improve development micro F1 over adapter, retain at least as many TP as adapter and no more FP than unfiltered four-crop policy, choose maximal F1 then TP, then fewer FP, then higher agreement IoU. If no candidates qualify, select adapter-only. Select only on development.",
+  "evaluation": "Once the selected rule is fixed from development, evaluate it, unfiltered crop and adapter on the exploratory test half. Report paired IoU 0.5 detection matching, image-stratified bootstrap, call counts; each consensus or unfiltered decision still executes all four crops on nonempty primary.",
+  "limitations": "Small prior-observed dataset; sampling and prevalence artificial; no scene/pretraining isolation, possible missed annotation, no independent confidence; partial crop boundaries and IoU threshold affect agreement; no end-to-end latency."
+}

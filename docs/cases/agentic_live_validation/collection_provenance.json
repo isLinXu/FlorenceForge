@@ -1,0 +1,11 @@
+{
+  "protocol_sha256": "c9866ad8ae6814db0f1a21d1a712f2e7ef7c5fd19e12b75e1d5d5e6dc383be72",
+  "cohort_sha256": "cace2c2ca66fc3b83d17621b683e23be81fd1d00cc33c565679f7a3d4de20b77",
+  "base_sha256": "58757d657ff44051314c8030b68e04cb1bb618ca9a4885418f111f6fb708185a",
+  "adapter_sha256": "2c653750f7ae2faf0aeb5829d2284a7dc591e0ee6b901e8a29c1260fe42f529d",
+  "adapter_config_sha256": "c7c8535f02a514384eb0d285c3151b8bd6224409855cb499460498a5344746a5",
+  "python": "3.12.3",
+  "torch": "2.5.1+cu124",
+  "gpu": "NVIDIA GeForce RTX 4090 D",
+  "gpu_shared": true
+}

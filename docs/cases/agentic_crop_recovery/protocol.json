@@ -1,0 +1,7 @@
+{
+  "question": "Can repeated adapter grounding on fixed overlapping image crops recover primary-empty positive cases?",
+  "population": "The seven observed valid empty-primary positive images from agentic_abstention_mining. This is a selected and already inspected development sample, not an independent test.",
+  "action": "Run the same adapter once on each of four fixed crops with x and y ranges [0,0.6] and [0.4,1.0]; floor start pixel and ceil end pixel, bounded to image. Map crop coordinates back to the 0-999 whole-image coordinate system. Combine in top-left, top-right, bottom-left, bottom-right order, removing each later box when IoU >= 0.5 with an earlier retained box; no scores or learned selection. Four calls per image; all four required for a valid image result.",
+  "comparison": "Existing actual full-image adapter empty output, existing actual full-image base output, and new four-crop adapter result, on the same seven images. IoU 0.5 detection matching; report TP, FP, FN and action call count; keep individual errors and raw outputs.",
+  "limitations": "No negative examples or fresh test; pretraining and scene exposure unknown; only seven cases; additional crop calls have cost and partial-crop annotations are evaluated against full-image labels. No policy training or deployment."
+}

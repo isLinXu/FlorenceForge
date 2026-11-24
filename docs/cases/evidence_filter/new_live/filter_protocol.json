@@ -1,0 +1,8 @@
+{
+  "selection_metrics_sha256": "727cec3249f3ba4896ec8362f0df289a276258e417719174075bb2c756935bf6",
+  "cohort_sha256": "c9c507283e9b8166e18ba70bdf02e452a0f91bcf6a52c600d348935895f11ca6",
+  "collection_protocol_sha256": "ab465edc91d3b6b7422d7a7aa3ad4d49076eabfc7b9353f3e80b1e270e5c2e7f",
+  "fixed_filter": "After k=1 fusion, retain a supplemental box iff its area is 0.5 to 2 times the primary box area; never remove a primary box.",
+  "evaluation": "paired comparison to adapter and unfiltered k=1, stratified image bootstrap; no tuning on this cohort",
+  "limitations": "COCO train, image ID/hash excluded from earlier project cases, no guarantee of scene or pretraining independence; balanced positive/negative sample"
+}

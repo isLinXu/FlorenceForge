@@ -1,0 +1,164 @@
+{
+  "cohort_sha256": "347907b5f822af29821074170c6493c00b031389490dd9b91deca93cc01318f7",
+  "protocol_sha256": "808e6d82624375b93e4773f5e1898d245751619d9f7d9f3c10f427be0d3889e1",
+  "predictions_sha256": "5097954c1d8bd112413163ecd7454efbb109f5e7f610a7ab8af36a45dc709dac",
+  "collection_provenance_sha256": "34caf5c47187ea31f014cd0fe1b285a41e5fe63efa835e110e674165d013df77",
+  "sklearn": "1.9.0",
+  "invalid": [],
+  "valid_development": 64,
+  "valid_test": 64,
+  "test_positive": 32,
+  "test_negative": 32,
+  "controller_training_examples": 34,
+  "controller_positive_labels": 4,
+  "controller": {
+    "kind": "logistic",
+    "coefficients": [
+      -0.2929825005550548,
+      -0.24252267893115348,
+      -0.2233715696108484,
+      -0.25655617490181987,
+      -0.8164109906482063,
+      -0.6379249644657794
+    ],
+    "intercept": -2.6433134894657426,
+    "scaler_mean": [
+      1.5588235294117647,
+      0.012142640785990016,
+      0.011620405661505585,
+      0.01259084557088443,
+      0.427756187560109,
+      0.3563072876798367
+    ],
+    "scaler_scale": [
+      0.6941425718356439,
+      0.03042873325731083,
+      0.030554692089886003,
+      0.030364623563990986,
+      0.256595864502582,
+      0.1857024986808743
+    ],
+    "threshold": 0.5
+  },
+  "test_abstained_images": 27,
+  "results": {
+    "base": {
+      "precision": 0.4166666666666667,
+      "recall": 0.2727272727272727,
+      "f1": 0.32967032967032966,
+      "true_positives": 30,
+      "false_positives": 42,
+      "false_negatives": 80,
+      "mAP": 0.14508253894443152,
+      "negative_alarm_images": 32,
+      "calls": 64,
+      "estimated_mean_model_seconds": 0.2046793550834991
+    },
+    "adapter": {
+      "precision": 0.7962962962962963,
+      "recall": 0.39090909090909093,
+      "f1": 0.524390243902439,
+      "true_positives": 43,
+      "false_positives": 11,
+      "false_negatives": 67,
+      "mAP": 0.31295001295001296,
+      "negative_alarm_images": 6,
+      "calls": 64,
+      "estimated_mean_model_seconds": 0.19606835604645312
+    },
+    "always": {
+      "precision": 0.696969696969697,
+      "recall": 0.41818181818181815,
+      "f1": 0.5227272727272727,
+      "true_positives": 46,
+      "false_positives": 20,
+      "false_negatives": 64,
+      "mAP": 0.36206218024399844,
+      "negative_alarm_images": 6,
+      "calls": 128,
+      "estimated_mean_model_seconds": 0.4007477111299522
+    },
+    "fixed_k1": {
+      "precision": 0.71875,
+      "recall": 0.41818181818181815,
+      "f1": 0.5287356321839081,
+      "true_positives": 46,
+      "false_positives": 18,
+      "false_negatives": 64,
+      "mAP": 0.3671266233766234,
+      "negative_alarm_images": 6,
+      "calls": 92,
+      "estimated_mean_model_seconds": 0.2822502405033447
+    },
+    "learned": {
+      "precision": 0.7962962962962963,
+      "recall": 0.39090909090909093,
+      "f1": 0.524390243902439,
+      "true_positives": 43,
+      "false_positives": 11,
+      "false_negatives": 67,
+      "mAP": 0.31295001295001296,
+      "negative_alarm_images": 6,
+      "calls": 64,
+      "estimated_mean_model_seconds": 0.19606835604645312
+    }
+  },
+  "comparisons": {
+    "fixed_k1_vs_adapter": {
+      "paired_f1_delta_95pct": [
+        -0.024495200264813,
+        0.039706394988934766
+      ],
+      "recall_delta_95pct": [
+        0.0,
+        0.06122448979591838
+      ],
+      "negative_alarm_rate_delta_95pct": [
+        0.0,
+        0.0
+      ]
+    },
+    "learned_vs_adapter": {
+      "paired_f1_delta_95pct": [
+        0.0,
+        0.0
+      ],
+      "recall_delta_95pct": [
+        0.0,
+        0.0
+      ],
+      "negative_alarm_rate_delta_95pct": [
+        0.0,
+        0.0
+      ]
+    },
+    "fixed_k1_vs_always": {
+      "paired_f1_delta_95pct": [
+        0.0,
+        0.014918438416422205
+      ],
+      "recall_delta_95pct": [
+        0.0,
+        0.0
+      ],
+      "negative_alarm_rate_delta_95pct": [
+        0.0,
+        0.0
+      ]
+    },
+    "learned_vs_always": {
+      "paired_f1_delta_95pct": [
+        -0.0349430431948441,
+        0.03135165412972
+      ],
+      "recall_delta_95pct": [
+        -0.06122448979591838,
+        0.0
+      ],
+      "negative_alarm_rate_delta_95pct": [
+        0.0,
+        0.0
+      ]
+    }
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "purpose": "Explore crop-based additional evidence when primary grounding is nonempty, addressing missed boxes that empty-only recovery cannot reach.",
+  "selection": "From the already inspected crop_recovery_validation cohort and recorded primary outputs, select 64 positive and 64 unannotated-negative images independently using fixed seed 26112401. Selection does not use target count, matching outcome, or candidate crop output. Sample is an exploratory subset, not a fresh blind test.",
+  "actions": "For each selected image with nonempty valid primary boxes, collect four actual adapter crop calls using the fixed agentic_crop_recovery protocol. On empty primary output, skip crop calls. Record raw outputs, rectangles, errors, and per-call synchronized times. Greedy 128 tokens, BF16.",
+  "policies": "Adapter-only, always-crop-on-nonempty, and crop-only-when-primary-has-exactly-one-box. For either crop policy, fuse primary boxes with reprojected crop boxes through the existing gated IoU-0.5 fusion. Keep empty primary as abstention. Each active crop action costs four calls; no early stopping or claim of confidence.",
+  "evaluation": "Paired IoU-0.5 matching and image-stratified bootstrap, negative-image alarms, and model-call totals. Latency estimated by summing previously logged primary and new crop model times, not online end-to-end, and GPU was shared. Do not select a winner or tune rule from this observed cohort.",
+  "limitations": "Small previously inspected COCO train sample; image disjoint from earlier cases does not ensure scene or pretraining disjointness; prevalence artificially balanced; unannotated negatives may contain unlabelled targets."
+}

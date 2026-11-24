@@ -1,0 +1,8 @@
+{
+  "purpose": "Exploratory replay of cost-aware evidence acquisition for traffic-light grounding, using saved Florence base and traffic-LoRA predictions. This is a policy, not a trained agent or a claim of novelty.",
+  "data": "Previously used COCO traffic-light case: 24 dev images (12 positive, 12 negative) and 64 holdout images (32 positive, 32 negative). Holdout has been examined in previous experiments; not independent confirmation. Public base pretraining exposure unknown.",
+  "policy": "Always call specialized adapter. For 1..k adapter boxes call base and merge nonoverlapping same-label boxes at IoU 0.5. If adapter has zero or more than k boxes do not call base; zero means abstain, not proof of absence. k=0 disables acquisition.",
+  "selection": "On dev only, choose k in [0,1,2,3] maximizing recall subject to F1 >= adapter-only F1 and no more negative alarm images than adapter; ties choose fewer base calls then smaller k. Holdout is replayed only after threshold is chosen.",
+  "comparisons": "Adapter only (one call), always gated fusion (base called on every image even if gate empty; two calls), and selected policy. Report IoU 0.5 precision recall F1, negative false alarm images, all false-positive boxes, abstentions and actual chosen model calls. Bootstrap paired recall and F1 differences on holdout, stratified by presence, 10000 resamples.",
+  "limits": "Predictions are archived full-model outputs, not live runtime; call counts are counterfactual estimates and omit execution time, model load and failure probabilities. Boxes are not calibrated confidence. This data was already used for earlier experiments; selection and generalization evidence is limited."
+}

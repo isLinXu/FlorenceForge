@@ -1,0 +1,8 @@
+{
+  "question": "Can a second-model call on empty primary outputs recover missed traffic lights without increasing negative-image false alarms?",
+  "development": "Use the 64 evidence_trajectories development images with actual paired base and adapter outputs; these results have been previously inspected.",
+  "candidates": "Adapter only, or when primary is empty always call base and use all its detections if base box count is >= 1, 2, 3, 4, or 5. If primary is nonempty, keep its detections unchanged. Empty outcomes are abstentions, not confirmed absence.",
+  "selection": "Among recovery candidates with strictly higher TP and no more negative-image alarms than adapter, select highest micro F1, then highest TP, fewest FP, least base calls, then highest threshold; if none satisfy constraints, choose adapter only. The acquisition decision is made before seeing base output; threshold does not save base calls.",
+  "evaluation": "Evaluate selected rule once on the 64 paired evidence_trajectories test images, which have already been examined in prior experiments, against adapter. Stratified paired bootstrap intervals and calls are reported. This is exploratory replay rather than independent blind evidence or online latency.",
+  "limitations": "Small, balanced COCO train sample, unlabelled negatives, project image split but no guarantee of scene or pretraining separation, prior test inspection, and threshold is not a calibrated confidence."
+}

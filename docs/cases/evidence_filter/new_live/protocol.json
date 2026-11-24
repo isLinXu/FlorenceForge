@@ -1,0 +1,9 @@
+{
+  "cohort_sha256": "c9c507283e9b8166e18ba70bdf02e452a0f91bcf6a52c600d348935895f11ca6",
+  "annotation_sha256": "610fce4944abdeb15354cc765333805529359d12d88f2f711393ca586901d01d",
+  "selection": "COCO train2017, 32 positive and 32 unannotated traffic light, non-crowd car, excluding traffic-light crowd and prior project JSONL ids and image hashes, seed 20261123; execution order seed 20261124",
+  "policy": "pre-existing target-specific k=1, adapter first; no secondary call for empty or >1 primary boxes; max_calls=2",
+  "comparison": "paired primary adapter output versus live agent final boxes; IoU 0.5; negatives are unannotated; stratified paired image bootstrap",
+  "inference": "BF16 greedy 128 tokens, GPU synchronized; live agent duration excludes image reading and loading, includes orchestration; adapter model-call duration measured inside wrapper",
+  "limitations": "COCO train; project image-id/hash disjoint, not necessarily scene-disjoint or pretraining-disjoint; balanced prevalence is artificial; annotations may omit objects"
+}

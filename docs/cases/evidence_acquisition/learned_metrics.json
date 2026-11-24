@@ -1,0 +1,67 @@
+{
+  "protocol_sha256": "e458bbb5f48c2545a597e639dce3fce83847b7b7a8c4f8e3464ec8e1be33d2b6",
+  "source_sha256": {
+    "cohort.jsonl": "1ac5ff01a1108494c0dc5e90528b5aac5a7874e45d78a7ae4a55ab49fd0bd247",
+    "baseline.jsonl": "abef945a3a874c301e7c6e00b1673947fa0371612f6a76a85215ac48c77de3b6",
+    "candidate.jsonl": "6950c25940162bb4fa1e6ab0be35bad163a9a8135d39e8319d083e5c9bf4a919"
+  },
+  "sklearn": "1.9.0",
+  "training_examples": 14,
+  "positive_labels": 1,
+  "parameters": {
+    "kind": "logistic_regression",
+    "coefficients": [
+      -0.2345778196302962,
+      -0.12074485517302849,
+      -0.06819599653094104,
+      -0.14641359965067677,
+      1.023785934946213,
+      0.43589234008622957
+    ],
+    "intercept": -3.3015321664136383,
+    "scaler_mean": [
+      1.7142857142857142,
+      0.0028404315941853477,
+      0.002155809463116771,
+      0.0035936122022208116,
+      0.3998659373659374,
+      0.37667667667667676
+    ],
+    "scaler_scale": [
+      1.2205719636167902,
+      0.0031544637355799296,
+      0.0029573582265069944,
+      0.00409710902651385,
+      0.26499756943731423,
+      0.2294080587410667
+    ],
+    "threshold": 0.5
+  },
+  "holdout": {
+    "precision": 0.7547169811320755,
+    "recall": 0.43010752688172044,
+    "f1": 0.547945205479452,
+    "true_positives": 40,
+    "false_positives": 13,
+    "false_negatives": 53,
+    "mAP": 0.3706293706293706,
+    "negative_images_with_false_alarms": 4,
+    "model_calls": 64,
+    "base_calls": 0,
+    "images": 64
+  },
+  "vs_adapter": {
+    "paired_f1_delta_95pct": [
+      0.0,
+      0.0
+    ],
+    "recall_delta_95pct": [
+      0.0,
+      0.0
+    ],
+    "negative_alarm_rate_delta_95pct": [
+      0.0,
+      0.0
+    ]
+  }
+}

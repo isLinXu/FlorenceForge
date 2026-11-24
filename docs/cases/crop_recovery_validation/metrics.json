@@ -1,0 +1,79 @@
+{
+  "protocol_sha256": "73c00bb9b02981e4bd865e68ba54b553340bf71451859aa32113fe4f0d44e20d",
+  "records_sha256": "22ef5562defef1d600fc91a01c4074dbce7665b3cb83eefaa30daf6523d6b34a",
+  "images": 640,
+  "valid_images": 640,
+  "invalid": [],
+  "valid_positives": 512,
+  "valid_negatives": 128,
+  "primary_empty_positive": 2,
+  "primary_empty_negative": 114,
+  "scores": {
+    "adapter": {
+      "precision": 0.8053302433371958,
+      "recall": 0.40219907407407407,
+      "f1": 0.5364724044770359,
+      "true_positives": 695,
+      "false_positives": 168,
+      "false_negatives": 1033,
+      "mAP": 0.3936587488400027,
+      "negative_alarm_images": 14,
+      "model_calls": 640,
+      "estimated_mean_model_call_seconds": 0.10376579242292791
+    },
+    "base_recovery": {
+      "precision": 0.7099080694586313,
+      "recall": 0.40219907407407407,
+      "f1": 0.5134835611377909,
+      "true_positives": 695,
+      "false_positives": 284,
+      "false_negatives": 1033,
+      "mAP": 0.3567515697093162,
+      "negative_alarm_images": 128,
+      "model_calls": 756,
+      "estimated_mean_model_call_seconds": 0.11788818177301437
+    },
+    "crop_recovery": {
+      "precision": 0.7997698504027618,
+      "recall": 0.40219907407407407,
+      "f1": 0.5352329611089719,
+      "true_positives": 695,
+      "false_positives": 174,
+      "false_negatives": 1033,
+      "mAP": 0.3918417999761205,
+      "negative_alarm_images": 18,
+      "model_calls": 1104,
+      "estimated_mean_model_call_seconds": 0.1420440579066053
+    }
+  },
+  "comparisons": {
+    "base_recovery": {
+      "f1_delta_95pct": [
+        -0.025333741533170733,
+        -0.020746594249060422
+      ],
+      "recall_delta_95pct": [
+        0.0,
+        0.0
+      ],
+      "negative_alarm_rate_delta_95pct": [
+        0.8359375,
+        0.9453125
+      ]
+    },
+    "crop_recovery": {
+      "f1_delta_95pct": [
+        -0.002551120844584026,
+        -0.00021034882631595643
+      ],
+      "recall_delta_95pct": [
+        0.0,
+        0.0
+      ],
+      "negative_alarm_rate_delta_95pct": [
+        0.0078125,
+        0.0625
+      ]
+    }
+  }
+}

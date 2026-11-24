@@ -1,0 +1,8 @@
+{
+  "purpose": "Explore whether a geometry filter reduces false positives from k=1 evidence acquisition without changing its model calls.",
+  "development": "The 64 development images and paired raw model predictions from evidence_trajectories. No test or live outcomes used for selecting the rule.",
+  "candidates": "Unfiltered k=1; require each supplemental base box area to be between 1/r and r times primary-box area for r=2,4,8; or require Euclidean distance between box centers <= d times normalized image diagonal for d=0.1,0.2,0.4. Candidates applied after same-label IoU 0.5 fusion.",
+  "selection": "Among development candidates with at least as many true positives and no more false positives than adapter-only, maximize micro F1, then true positives, then minimize false positives; ties prefer unfiltered and then listed order. Do not change call policy or retrain models.",
+  "evaluation": "Replay the selected rule, unfiltered k=1, and adapter-only on the previously inspected 64-image trajectory test and 64-image live cohort. Report paired image bootstrap intervals and calls. No tuning to these cohorts.",
+  "limitations": "All data and previous results were observed before this exploratory analysis. No genuinely blind or external validation; shared COCO train source, possible pretraining and scene overlap, balanced prevalence, potentially incomplete labels. Geometry is not calibrated confidence."
+}

@@ -1,0 +1,7 @@
+{"base_box_count": 1, "false_negatives": 1, "false_positives": 1, "id": 200018, "image_sha256": "54260ec57424fe175ec5c8bf5d83f32179a2d18a62a5100e02459bbe1953e3d5", "target_count": 1, "true_positives": 0}
+{"base_box_count": 1, "false_negatives": 1, "false_positives": 1, "id": 579036, "image_sha256": "0be3ad852a16cc8bfdfdf508842adc64b360f13960505157608e1020b79bcefd", "target_count": 1, "true_positives": 0}
+{"base_box_count": 1, "false_negatives": 1, "false_positives": 1, "id": 230996, "image_sha256": "23b6cf105ee0e10ba03e2401b25936b384fc64175e5b2aeb221de838f9ee9fc8", "target_count": 1, "true_positives": 0}
+{"base_box_count": 1, "false_negatives": 0, "false_positives": 0, "id": 419089, "image_sha256": "cce80b4f26219c40557681bd7ec55909fc25d32fc1584e91c11d8d5e4ba5696d", "target_count": 1, "true_positives": 1}
+{"base_box_count": 1, "false_negatives": 1, "false_positives": 1, "id": 506394, "image_sha256": "6236078907e9073e91910024a6645cfe45d7e1e486e4a8f71d53078fbd26754b", "target_count": 1, "true_positives": 0}
+{"base_box_count": 1, "false_negatives": 1, "false_positives": 1, "id": 255604, "image_sha256": "4f0fb119fc3322a29d56fb85f99d8b0ddb530ded2cc1d13ba1d4f07d4a1d000a", "target_count": 1, "true_positives": 0}
+{"base_box_count": 1, "false_negatives": 1, "false_positives": 1, "id": 104811, "image_sha256": "ed508014f5670e5041def713744133767c398eda66f34976d391b516c894988f", "target_count": 1, "true_positives": 0}

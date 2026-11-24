@@ -1,0 +1,128 @@
+{"id": 451234, "image": "train2017/000000451234.jpg", "image_sha256": "694668997c3f0ea04b5b8eafcfd780787310afaeccd7a3c41087368e3531e5d4", "target_boxes": []}
+{"id": 224790, "image": "train2017/000000224790.jpg", "image_sha256": "93c2a4ef21e25bf7c89412b358826d6cc317ba2da160b292ff17de82f5085339", "target_boxes": [[12, 417, 48, 540], [950, 446, 977, 512]]}
+{"id": 336063, "image": "train2017/000000336063.jpg", "image_sha256": "533a4880981cff0446a40e36bac3713fe16535773ba44792fab9ec2ad7bc641b", "target_boxes": [[563, 520, 595, 607]]}
+{"id": 175570, "image": "train2017/000000175570.jpg", "image_sha256": "4f2b7ae5bcb887ecd9ca94ff0547aedf9a8eac86b892865532738c9de64d1242", "target_boxes": [[1, 379, 16, 394], [270, 304, 286, 354], [742, 315, 765, 360], [864, 155, 896, 265]]}
+{"id": 441433, "image": "train2017/000000441433.jpg", "image_sha256": "7047b76e16ac04def95845426f6c0d7d3a90c017d16b9b30e5ed21a7cd26079b", "target_boxes": [[124, 206, 128, 214], [309, 177, 317, 199], [335, 195, 340, 211], [406, 202, 414, 220], [624, 177, 633, 204], [659, 196, 666, 217], [759, 136, 772, 175], [770, 137, 784, 175]]}
+{"id": 85589, "image": "train2017/000000085589.jpg", "image_sha256": "7426770a257327df4e9cf1d844c5eb9837edf1f06e53641fe36a2282ec6cc17c", "target_boxes": []}
+{"id": 443599, "image": "train2017/000000443599.jpg", "image_sha256": "4bd558927fc8f18cb4e5d78e79d1d007f7b8decfc6bb9ae62fc60b26900097a3", "target_boxes": [[607, 526, 618, 550], [747, 503, 759, 542]]}
+{"id": 147505, "image": "train2017/000000147505.jpg", "image_sha256": "bc1bd927fab2977c2bd0f28a6c8088efc91f066f892ff7c8027ec475a2fe0ee1", "target_boxes": [[795, 255, 821, 273], [896, 188, 916, 217], [916, 190, 937, 217], [929, 260, 952, 276], [936, 192, 951, 216]]}
+{"id": 156963, "image": "train2017/000000156963.jpg", "image_sha256": "184fb51e28548408b63beb7b14744870cb47fc135bccfa56cdcffc937f5985bc", "target_boxes": [[102, 188, 148, 311]]}
+{"id": 297204, "image": "train2017/000000297204.jpg", "image_sha256": "ffa49b0891ee2547ad207c944097e7ccad36324d15f063b243785f8afc2eda2f", "target_boxes": []}
+{"id": 34930, "image": "train2017/000000034930.jpg", "image_sha256": "bbf03aaa1a6948007a88b87f59573762b677a2942002d384be59c15026b8aee4", "target_boxes": [[238, 102, 269, 169]]}
+{"id": 404461, "image": "train2017/000000404461.jpg", "image_sha256": "1205863551305956d201c15abe19c34bb111c2869fe33ec3b57858d3c267ba61", "target_boxes": []}
+{"id": 307238, "image": "train2017/000000307238.jpg", "image_sha256": "efd305eba10312f09cf330f5f8106ee1d0ac82d0dc3a879f43ec1caad8f80a56", "target_boxes": []}
+{"id": 162741, "image": "train2017/000000162741.jpg", "image_sha256": "c62dcab50f7280df9a283c9adee3436cb8a21a7213ef5645f3705501e43bc285", "target_boxes": []}
+{"id": 295683, "image": "train2017/000000295683.jpg", "image_sha256": "96ee3774f80d7af04d03ead67b1f76b0508181c476dcc568cdeda722130f46d6", "target_boxes": [[218, 2, 395, 275], [706, 447, 733, 523], [731, 441, 759, 515], [756, 624, 770, 674], [789, 620, 805, 662]]}
+{"id": 107247, "image": "train2017/000000107247.jpg", "image_sha256": "5c1803b62fcada41bf4fb069a11599193cfd4772998c7a558afc54ec74217cd2", "target_boxes": [[46, 546, 68, 597], [73, 327, 112, 433], [111, 325, 147, 428], [825, 588, 839, 642], [843, 590, 858, 630]]}
+{"id": 341845, "image": "train2017/000000341845.jpg", "image_sha256": "1b40bb752b87628ee9ee13a2d4ffd03e47e6ff30f4c3087328ee668e63833126", "target_boxes": []}
+{"id": 147300, "image": "train2017/000000147300.jpg", "image_sha256": "69c52f9b13d54ec6c450dc32ff41eb7abe335b2e8130a9aebc40a74aed050661", "target_boxes": [[859, 545, 868, 561], [875, 542, 892, 570], [926, 541, 933, 560], [932, 536, 946, 563], [945, 538, 956, 562], [972, 523, 988, 545], [988, 523, 999, 543]]}
+{"id": 276949, "image": "train2017/000000276949.jpg", "image_sha256": "7668ddc3bd6c98b1f577ae0801fcbb9a9e850eaa9b2073b5ac077c832a75fd37", "target_boxes": []}
+{"id": 367332, "image": "train2017/000000367332.jpg", "image_sha256": "d30016f61ccf0cee6e712bf00708d6efae73ab34e02ed3978d20c0492c70ed6d", "target_boxes": []}
+{"id": 150049, "image": "train2017/000000150049.jpg", "image_sha256": "57aaef7185f54e0fde91368dfff6c72c3b83b77e929dd2e8739303259d899729", "target_boxes": [[410, 697, 438, 718]]}
+{"id": 75170, "image": "train2017/000000075170.jpg", "image_sha256": "e277bde82142356985c23ee7db91fe6820fe42c1e788fdd547ed3ddf9054b13f", "target_boxes": [[87, 193, 104, 243], [287, 196, 317, 235]]}
+{"id": 536781, "image": "train2017/000000536781.jpg", "image_sha256": "9d96f062e62e517ad86f66480a962843088a3811d8711be5df69724c0d822ccb", "target_boxes": [[189, 668, 220, 710], [201, 620, 280, 710], [331, 678, 350, 717]]}
+{"id": 456149, "image": "train2017/000000456149.jpg", "image_sha256": "d7b7105b83c33732b5d4e84484be2553bee9f6fcd27d50b816445ebbe4aa0655", "target_boxes": [[58, 323, 72, 341]]}
+{"id": 334708, "image": "train2017/000000334708.jpg", "image_sha256": "f6b97b0534db7c63392a47a70c3ca1cf47a1f5d276e53e3f57f1f9e5366689d9", "target_boxes": []}
+{"id": 304518, "image": "train2017/000000304518.jpg", "image_sha256": "411669e1266c9817b0d1750c5515dc4fea53b471351dc5eb6e90d34f7f50b405", "target_boxes": []}
+{"id": 355534, "image": "train2017/000000355534.jpg", "image_sha256": "790c054014f3f3914f7b8e416ba47ffef87f4d98166b18191681f61ca9deb25f", "target_boxes": [[428, 184, 527, 287]]}
+{"id": 58597, "image": "train2017/000000058597.jpg", "image_sha256": "8db04b12297e5ae182a540762e687f90b6ca298700dcb617eb9a4597bb1ece1d", "target_boxes": []}
+{"id": 137230, "image": "train2017/000000137230.jpg", "image_sha256": "f0ab1d195b3761f7b90f307380e1bd6e9aa86f61b10ec434952897431818973f", "target_boxes": []}
+{"id": 235491, "image": "train2017/000000235491.jpg", "image_sha256": "2a9d7deeeffaf0b96a70fe7ac6694b75b134b335f524437fed5a00733bf20656", "target_boxes": [[488, 601, 498, 613], [580, 577, 593, 592], [642, 616, 651, 624], [650, 497, 672, 527], [697, 522, 719, 551], [875, 526, 897, 552]]}
+{"id": 214985, "image": "train2017/000000214985.jpg", "image_sha256": "51d2e2890194e8c9aa9b7374b50ec7e9c6c0a12a46acca6767dfe20722d22d3b", "target_boxes": []}
+{"id": 431376, "image": "train2017/000000431376.jpg", "image_sha256": "627cedc051ec8039f42bd6bb7bf9659afae4c2e9e70e340ecb9e44f0c73b6aa2", "target_boxes": []}
+{"id": 70321, "image": "train2017/000000070321.jpg", "image_sha256": "2e2b2acf6866d933493e29f9ffae8c9d7cae0dc1e46f66854ed3399214f0b683", "target_boxes": [[238, 257, 257, 280], [494, 455, 509, 461], [706, 431, 718, 444], [720, 69, 751, 168], [777, 290, 897, 475], [844, 292, 900, 473]]}
+{"id": 436558, "image": "train2017/000000436558.jpg", "image_sha256": "aaebde338c315c372a54c6ede27a2ea2a0779b42415206edcbeb299b40a2e68a", "target_boxes": [[367, 652, 378, 676], [556, 218, 607, 344]]}
+{"id": 572171, "image": "train2017/000000572171.jpg", "image_sha256": "9bf8b58362a1572c09c03e810caa901ebca2398ae32badedafcff99581b71e15", "target_boxes": [[471, 411, 505, 463], [482, 380, 506, 417], [755, 541, 787, 599]]}
+{"id": 408449, "image": "train2017/000000408449.jpg", "image_sha256": "00899ada7e22b9cb1a197e854c584a51ae97d0cf84365429aeadf0019aefbec1", "target_boxes": []}
+{"id": 27969, "image": "train2017/000000027969.jpg", "image_sha256": "aebb8fa47c6af6ada4aedc6ec5303a3056d3650dfb2ed0666b8315d19d16f6ed", "target_boxes": []}
+{"id": 286998, "image": "train2017/000000286998.jpg", "image_sha256": "96ff3c0b7fbd8713ca353a17b00b955d4c5211dd261b20b9487c358e82d140b1", "target_boxes": [[440, 619, 452, 643], [589, 563, 598, 594], [660, 617, 671, 663], [687, 622, 695, 645], [788, 578, 799, 616], [807, 350, 836, 423], [848, 542, 857, 573], [884, 594, 901, 638]]}
+{"id": 439868, "image": "train2017/000000439868.jpg", "image_sha256": "931f976289ca0b4474cb3692d6eea5b24d54942364b52b2247f97dbe4c393c44", "target_boxes": []}
+{"id": 412793, "image": "train2017/000000412793.jpg", "image_sha256": "02763cbf7f813df8b9f9dcfdd1d09eefb8761d8257a5ad806aa3eef48e77b902", "target_boxes": [[236, 412, 255, 505], [287, 407, 303, 511], [389, 97, 407, 185], [643, 451, 661, 509], [727, 440, 749, 519], [766, 413, 795, 527]]}
+{"id": 313359, "image": "train2017/000000313359.jpg", "image_sha256": "e30dc3217006a15d856edbe0fcee7de9df2bde801115c4b0b0e632aa25bc0b83", "target_boxes": []}
+{"id": 283912, "image": "train2017/000000283912.jpg", "image_sha256": "8726be0f9ef1430b705059dcd7c780870bcd26237485f661fd614da3527020c5", "target_boxes": []}
+{"id": 202810, "image": "train2017/000000202810.jpg", "image_sha256": "47bd5279b6512d1fe32ebb3168df22ed8ba14062dda1e0dc7e3ec034dbd5d7e6", "target_boxes": [[16, 573, 24, 596], [59, 573, 65, 594]]}
+{"id": 352188, "image": "train2017/000000352188.jpg", "image_sha256": "f82c4f381a1daceeeee227851e0a8db1f2bba39b8043fb181cf02c3e9b3c0c2c", "target_boxes": [[498, 420, 523, 506]]}
+{"id": 39555, "image": "train2017/000000039555.jpg", "image_sha256": "5210601b305f0128cdab37e990ad415f31c4d42780ffe41d91f6c8cd3ef5d5ad", "target_boxes": [[499, 182, 522, 264], [624, 397, 646, 476]]}
+{"id": 318974, "image": "train2017/000000318974.jpg", "image_sha256": "71d0f7cef1d62551152b20bc889cb34896cf0e32c4e1d84ac753243b5c821574", "target_boxes": []}
+{"id": 164687, "image": "train2017/000000164687.jpg", "image_sha256": "a0837c28e577bafe7713e25678b1208ee6281bc87d2396095c03ccf64d7038dd", "target_boxes": [[183, 585, 200, 623], [289, 582, 300, 620], [391, 648, 398, 668], [399, 643, 406, 672]]}
+{"id": 377509, "image": "train2017/000000377509.jpg", "image_sha256": "230954b6571b9de022971e8f42776d274e20244d9d3a04e3be856f4cd1ae57dc", "target_boxes": []}
+{"id": 93611, "image": "train2017/000000093611.jpg", "image_sha256": "1581528783d44ef825a2f174b49e3d7b1ab4de197de03df7bb16ed66adb0818d", "target_boxes": []}
+{"id": 439117, "image": "train2017/000000439117.jpg", "image_sha256": "1461c362da00eed3093520b95677f48406a0f8358be53314e839b91e2ce943a8", "target_boxes": []}
+{"id": 193690, "image": "train2017/000000193690.jpg", "image_sha256": "f7f79c2cc318da3e8afbea703746ebf5783293e0cc235609aeff07f3aa4e400c", "target_boxes": []}
+{"id": 249621, "image": "train2017/000000249621.jpg", "image_sha256": "48a61f7370616bf8584e72ea03720c34aa5f822e7a2ee0820149caf973dc8f41", "target_boxes": []}
+{"id": 360735, "image": "train2017/000000360735.jpg", "image_sha256": "e057dd80a7dffa70fc6af9fa607bcba07bc97bffaeaa53cdbdc79e36e1d1fbd1", "target_boxes": []}
+{"id": 277932, "image": "train2017/000000277932.jpg", "image_sha256": "08e2de4aa32680f55acb0048bf43c1b8d821206ca6c084cc4fbe6fda6d2b844a", "target_boxes": []}
+{"id": 83935, "image": "train2017/000000083935.jpg", "image_sha256": "da543f720f34293a101cd4293a903dbfea4aba8468c055be0da002ff2a87bee3", "target_boxes": []}
+{"id": 514243, "image": "train2017/000000514243.jpg", "image_sha256": "3d5fdd4d062b2186e1a7248f11c9debcdc1cbd9b8187ad574d7d919b577671f7", "target_boxes": [[31, 178, 48, 227]]}
+{"id": 2822, "image": "train2017/000000002822.jpg", "image_sha256": "a2c2b242dbdf50dba5ef8869e45eb05e46f2523c8656a87b44d64ac165370eed", "target_boxes": []}
+{"id": 441165, "image": "train2017/000000441165.jpg", "image_sha256": "ee7dd6ac12aca2dba04ea1fcbf9f0979cd74eb06421990b93c6f366dcb5eee87", "target_boxes": []}
+{"id": 294866, "image": "train2017/000000294866.jpg", "image_sha256": "c89a5b3b39de3585ad9ce7247c07222f6f36a82e58adcb94cefade8fc49eb349", "target_boxes": [[294, 121, 319, 150], [714, 74, 729, 123], [907, 23, 930, 67]]}
+{"id": 354993, "image": "train2017/000000354993.jpg", "image_sha256": "a4311bf3d374e614e45425daf8269d8874268ff14248d9210a55f6f9f8444237", "target_boxes": []}
+{"id": 79230, "image": "train2017/000000079230.jpg", "image_sha256": "9838d82046013b675442759380a8f5796d858712e2347b211d9335a6ca9b1ef9", "target_boxes": [[91, 184, 145, 237], [102, 314, 126, 341], [268, 373, 289, 401], [355, 331, 370, 352], [414, 321, 430, 354]]}
+{"id": 465018, "image": "train2017/000000465018.jpg", "image_sha256": "c9e40a947bd37585a99252e043c7d6d356fde17c796325eefe360491494afabe", "target_boxes": [[453, 302, 473, 378], [556, 194, 569, 211], [732, 28, 785, 148]]}
+{"id": 71651, "image": "train2017/000000071651.jpg", "image_sha256": "c0cabd8cac2fe2302264efab7367fb92305b2022b06669e129009ab9ca57736b", "target_boxes": [[388, 152, 448, 199], [936, 438, 988, 474], [956, 488, 994, 530]]}
+{"id": 99041, "image": "train2017/000000099041.jpg", "image_sha256": "efb169ccd74a6e718d0a73287fb4819003a9b7af87f107464f6b6e0080f639b0", "target_boxes": []}
+{"id": 203989, "image": "train2017/000000203989.jpg", "image_sha256": "863bfb1c0ac6704c878cbc40944e12bff7f280e2f8abe1afc461a4f3f3274871", "target_boxes": []}
+{"id": 99065, "image": "train2017/000000099065.jpg", "image_sha256": "9cf0ba82c38741b7cf25cb8b720363c922517e20cb903f1fc1dc3aecc997eea4", "target_boxes": []}
+{"id": 99046, "image": "train2017/000000099046.jpg", "image_sha256": "4a05abcc7fa654c7a8d11ca9193fd6acde5bc3c7b721ac95e730b30297be4b73", "target_boxes": [[62, 279, 75, 297]]}
+{"id": 203865, "image": "train2017/000000203865.jpg", "image_sha256": "81e55c8f85a7f8d0001b963e85108cf34a69aac760df90bc6cc0d9557cc31d61", "target_boxes": []}
+{"id": 134383, "image": "train2017/000000134383.jpg", "image_sha256": "32edec33539bfd689c8d1a3dba58bc77f257de62e5fe6d56c433ad573224e35f", "target_boxes": [[575, 255, 588, 290], [583, 235, 596, 253], [591, 254, 605, 289], [674, 222, 690, 276], [731, 411, 736, 426], [775, 426, 778, 437]]}
+{"id": 467187, "image": "train2017/000000467187.jpg", "image_sha256": "b940f09377e1b5db69c8831b7e801759d8008604e78d3cc6ccf8decf15d5d2fc", "target_boxes": []}
+{"id": 26097, "image": "train2017/000000026097.jpg", "image_sha256": "02182c27c95cd86a35ca510eae24f3b518097161a633377b0e72e00ad9010f4b", "target_boxes": [[579, 427, 617, 479], [665, 452, 697, 507]]}
+{"id": 509406, "image": "train2017/000000509406.jpg", "image_sha256": "12c1ee4d1320d3bd4c39a000a1a0fd0960c761bdb40c9da06c2fc0cea50f2cd7", "target_boxes": []}
+{"id": 212091, "image": "train2017/000000212091.jpg", "image_sha256": "65478c35d88728b674438728081e3c98882b8db9c204e8b32de8a87887757b8b", "target_boxes": [[575, 556, 596, 607], [594, 381, 637, 494], [642, 391, 692, 460], [911, 785, 926, 819]]}
+{"id": 376279, "image": "train2017/000000376279.jpg", "image_sha256": "3359837293d313f89593a14bf5072cea6be2e4876188a3dce89ac9695e3ed826", "target_boxes": []}
+{"id": 239040, "image": "train2017/000000239040.jpg", "image_sha256": "0178193f6fb2973a40e22310e2551411f137057baa85f3d5617ea21eaf462926", "target_boxes": [[337, 492, 390, 556], [824, 400, 939, 534]]}
+{"id": 405348, "image": "train2017/000000405348.jpg", "image_sha256": "b3d3eca8bc21b5aadbbc9dbf54b53cbdc1a34f97d8585540446d09cdb2a4248f", "target_boxes": []}
+{"id": 548253, "image": "train2017/000000548253.jpg", "image_sha256": "72f677a613794c0c7a36415a7531cc5e1c3a5b02176caf9c3a5f577d7143ce6c", "target_boxes": [[70, 397, 94, 491], [221, 459, 235, 502]]}
+{"id": 466523, "image": "train2017/000000466523.jpg", "image_sha256": "ec53729580c2bccb1e3469ce4f64238e66056e0a16299e02907c488ed4cf14b6", "target_boxes": [[528, 396, 537, 440], [533, 456, 548, 514], [595, 355, 612, 423], [968, 499, 982, 537]]}
+{"id": 406488, "image": "train2017/000000406488.jpg", "image_sha256": "94909e4b7cd127a75ab71f543b01b4032400fdbfb1287487e486180174e561a7", "target_boxes": []}
+{"id": 537887, "image": "train2017/000000537887.jpg", "image_sha256": "63cb1559e2b5cfd89740d7931a357e1812189ea824769df26ed985c3b844d91a", "target_boxes": [[174, 765, 202, 801], [498, 637, 569, 756]]}
+{"id": 184703, "image": "train2017/000000184703.jpg", "image_sha256": "551ccb77b67dfb93e95d3d7ec25307cbdf0ba2fc1d1202bc9eb6ec12c7f1b504", "target_boxes": []}
+{"id": 140581, "image": "train2017/000000140581.jpg", "image_sha256": "d0b9bb38f6636dc497ae02f52fcfa3c2fe224507b9411e8c36e71dcb78bfa26f", "target_boxes": [[159, 487, 180, 570], [224, 531, 240, 598]]}
+{"id": 319055, "image": "train2017/000000319055.jpg", "image_sha256": "b54e487bb7155d3337a0b15d887ca812760f8e18db4131ae1d4a1ac2d5abc109", "target_boxes": [[816, 321, 838, 446], [827, 466, 848, 527], [851, 351, 878, 457], [876, 445, 906, 538], [951, 445, 981, 547], [982, 446, 999, 551]]}
+{"id": 272459, "image": "train2017/000000272459.jpg", "image_sha256": "64fa08076619ef68e8d479947b74fdc1d9ebc61dd47a152364c08fea3d2a1231", "target_boxes": []}
+{"id": 505738, "image": "train2017/000000505738.jpg", "image_sha256": "cb9d926c848fb4240d8ee8fdc696795e3bebf8e1ad038b07f4f5b39abc1260b7", "target_boxes": [[87, 340, 105, 372], [104, 348, 122, 373], [171, 350, 184, 377], [301, 359, 309, 379], [309, 358, 324, 381]]}
+{"id": 118431, "image": "train2017/000000118431.jpg", "image_sha256": "44055ff6d39e052857cb4975518a3e12ef365ef1510d4ab671f764db9b2594fd", "target_boxes": [[30, 6, 124, 398], [285, 212, 357, 413], [409, 248, 459, 483], [731, 5, 788, 262], [806, 258, 858, 569]]}
+{"id": 470618, "image": "train2017/000000470618.jpg", "image_sha256": "ec176b30a3be575ee870f9ef3a7b5865b9ca5bef4a781aa439806fe9ef0a81ee", "target_boxes": [[110, 201, 140, 301], [171, 226, 190, 325], [181, 424, 208, 491], [235, 145, 257, 206], [299, 142, 332, 226], [321, 192, 358, 303], [345, 82, 365, 118], [608, 87, 624, 119], [645, 135, 654, 164], [713, 136, 742, 215], [817, 212, 853, 301], [915, 407, 952, 462], [918, 214, 943, 298]]}
+{"id": 330993, "image": "train2017/000000330993.jpg", "image_sha256": "5df304e7516cc04cec477ef52bfb5c3b15ed1855d9d5768c7d7ca5650c121658", "target_boxes": []}
+{"id": 301537, "image": "train2017/000000301537.jpg", "image_sha256": "74f899b662e1d37b91faee351da6c99d97057980fddac5d6fc9a8e4817827794", "target_boxes": []}
+{"id": 48609, "image": "train2017/000000048609.jpg", "image_sha256": "2df8c59a7aa1acb78a02e7536a9978b3f2badbe6d89884a3a121e94e862a6161", "target_boxes": []}
+{"id": 268274, "image": "train2017/000000268274.jpg", "image_sha256": "bc47b6ed9f5b01879b1ca0a327e69d6df64d1f56499547d761d25f053c0556ba", "target_boxes": [[495, 702, 508, 720], [868, 597, 881, 620]]}
+{"id": 283350, "image": "train2017/000000283350.jpg", "image_sha256": "bf5f493b8258b98531a32e70704603e843b1374114e28e63bf02d88e8264e288", "target_boxes": [[30, 179, 113, 228], [252, 336, 278, 418]]}
+{"id": 218026, "image": "train2017/000000218026.jpg", "image_sha256": "5736c70bbfbb5cca80a6d8809f2451c7558684b838a40e97d88c2ba6c79b7ef8", "target_boxes": []}
+{"id": 356791, "image": "train2017/000000356791.jpg", "image_sha256": "65f3e682218f85d791c2a0d60d2062569d172425169c6e8f8c7b8dfba5ed9567", "target_boxes": []}
+{"id": 61992, "image": "train2017/000000061992.jpg", "image_sha256": "a50054fbf6fb2572ef8c9b1daf1b9d7291348f4ec8f022203a9000b2dd39cbff", "target_boxes": []}
+{"id": 218388, "image": "train2017/000000218388.jpg", "image_sha256": "1dcbc6f4d09b0efa2ea273d0774dc826bbe2f2df990d5ea2b023169778acd0c0", "target_boxes": []}
+{"id": 375219, "image": "train2017/000000375219.jpg", "image_sha256": "5073f3a5be31f95c6220ef58735257b1136d8be73abafea0bdddfc6bf6c8f1ca", "target_boxes": []}
+{"id": 231402, "image": "train2017/000000231402.jpg", "image_sha256": "051897f9f3443fcd8b8e61d77564c76c2e2a9224ae658637a9325a7cca019dbb", "target_boxes": [[354, 1, 390, 62]]}
+{"id": 249529, "image": "train2017/000000249529.jpg", "image_sha256": "192a4b5418f9c74ca6a800bca76be1a12a875fff3523b1d04bfe7eff0213c3ea", "target_boxes": []}
+{"id": 302141, "image": "train2017/000000302141.jpg", "image_sha256": "04d985d253e0080cc2d7304059b41d78511421b655953111feaa971fe7ae8422", "target_boxes": []}
+{"id": 164672, "image": "train2017/000000164672.jpg", "image_sha256": "21bda41e447c2830948cd3114702bf492d548bedc78d654de333360e7077d664", "target_boxes": []}
+{"id": 88185, "image": "train2017/000000088185.jpg", "image_sha256": "88432e5439610ad59ef7702ec0c6f93d467f87fa4530b8cfb893d002dcd6d10d", "target_boxes": [[118, 424, 153, 463], [510, 319, 654, 415], [732, 592, 754, 620], [773, 602, 789, 624]]}
+{"id": 142718, "image": "train2017/000000142718.jpg", "image_sha256": "6c0e8c048adcf92240c19497bf40eb72a343ffcbd13157224ce52937beb61665", "target_boxes": []}
+{"id": 176536, "image": "train2017/000000176536.jpg", "image_sha256": "c0f996655a971e52db805df3220c9c80187aedc22be945d53b234c6086ba16bc", "target_boxes": []}
+{"id": 186615, "image": "train2017/000000186615.jpg", "image_sha256": "5043342228c88726b4b408e3f8703a768d1034a15f06935a80de39001028b8a2", "target_boxes": [[79, 474, 104, 580], [329, 460, 357, 571], [365, 324, 406, 353], [454, 308, 469, 351], [482, 217, 494, 234], [516, 312, 532, 352], [574, 315, 584, 351], [607, 454, 631, 569], [785, 483, 819, 585]]}
+{"id": 381433, "image": "train2017/000000381433.jpg", "image_sha256": "1e4fe01ba18c2ea2d78b1c5a6b9d3fd2273c4bfd8b323b081c43959b096d20e5", "target_boxes": []}
+{"id": 93732, "image": "train2017/000000093732.jpg", "image_sha256": "7a975fd5783bb6f1c7730ad08cafcfcc7473ba6cc6e6cf7237299dbf2f47c081", "target_boxes": []}
+{"id": 155344, "image": "train2017/000000155344.jpg", "image_sha256": "fc10445c515da705f40d598acc27a2b0986fe48b0f577470d79f4bde9daa73bf", "target_boxes": []}
+{"id": 471654, "image": "train2017/000000471654.jpg", "image_sha256": "92b6e170eaeb2e4bc7c6fe734b9c2ab501a306496a88c4d1e412a0b639d76941", "target_boxes": []}
+{"id": 298014, "image": "train2017/000000298014.jpg", "image_sha256": "5f356a0ed988aa33121d808abea97ef89a3ecf5cd18ca7862db4e7e56286dfed", "target_boxes": [[396, 538, 494, 663], [507, 473, 585, 667]]}
+{"id": 357289, "image": "train2017/000000357289.jpg", "image_sha256": "a91bfddbdcf0cfd816afef1ae1eb095a858af2b8c6190c69073de99515dd4a15", "target_boxes": [[481, 589, 486, 596], [487, 560, 494, 583], [740, 279, 772, 369], [862, 350, 882, 422]]}
+{"id": 573401, "image": "train2017/000000573401.jpg", "image_sha256": "1ed3c893b86d73967eca64ca7f550a4b986f283759936ef08619f993e5ef3ec9", "target_boxes": [[200, 192, 234, 216]]}
+{"id": 429251, "image": "train2017/000000429251.jpg", "image_sha256": "e80b61663c4a056905e2fff7b91a14588abb865257ec19822bdd27ebaf96043f", "target_boxes": [[567, 667, 669, 769]]}
+{"id": 172059, "image": "train2017/000000172059.jpg", "image_sha256": "56e77c0234682b6a28de13b6c672a20205752a7011fc2dcbee1e10bd660551d0", "target_boxes": [[728, 354, 742, 377], [786, 256, 803, 290]]}
+{"id": 412676, "image": "train2017/000000412676.jpg", "image_sha256": "03207ae774f46152c2c5be0ba1a98716dee1a4141d4242df3bae4d6886ec49cc", "target_boxes": [[127, 641, 177, 784], [168, 647, 228, 780], [530, 663, 566, 758]]}
+{"id": 135250, "image": "train2017/000000135250.jpg", "image_sha256": "ee2309727e59824f6cba5e8a35da35f07a0a702cd31d27e590a7d359285d94f2", "target_boxes": [[132, 707, 155, 761], [219, 287, 428, 611], [373, 253, 555, 603], [446, 269, 606, 573], [671, 684, 700, 732], [815, 492, 931, 553]]}
+{"id": 427091, "image": "train2017/000000427091.jpg", "image_sha256": "a269ef9dcef1d73d606b051bacd9511eaee1d1bd866a16e200635b56688ae11c", "target_boxes": [[573, 155, 593, 203], [634, 171, 688, 196], [689, 226, 701, 244], [694, 218, 703, 238], [724, 225, 733, 237], [742, 253, 759, 270], [753, 227, 765, 243]]}
+{"id": 327281, "image": "train2017/000000327281.jpg", "image_sha256": "7444c76f9a0dda8cf372df3aae3d62457bec95e4fb55dc70dea4ec308eb1bcb4", "target_boxes": [[23, 279, 62, 371], [212, 269, 252, 371], [570, 472, 588, 523], [586, 490, 613, 523], [673, 477, 691, 529]]}
+{"id": 562296, "image": "train2017/000000562296.jpg", "image_sha256": "d7a3435196b6b359326dc96d10c4462e30b3c2b755674f3ca964d5fcf0706e77", "target_boxes": []}
+{"id": 93476, "image": "train2017/000000093476.jpg", "image_sha256": "2651004ad2eca207e47bab0c623dd50150a84ab29bd4569883b402357b8fca5f", "target_boxes": [[542, 587, 549, 621], [558, 565, 570, 601], [629, 591, 637, 620], [684, 674, 694, 688]]}
+{"id": 57381, "image": "train2017/000000057381.jpg", "image_sha256": "5b6854495a6be7a1464e1da0c17b3fb7914ad2d44d4476edb3b090d08129b3bb", "target_boxes": []}
+{"id": 91909, "image": "train2017/000000091909.jpg", "image_sha256": "1066118bbd14295634924417e7b6caf4a82e3167f251296252ba493638556e84", "target_boxes": [[33, 29, 152, 160], [126, 179, 152, 236], [273, 177, 292, 238], [623, 252, 630, 273], [668, 57, 686, 115], [716, 312, 722, 327], [750, 276, 754, 291], [806, 79, 822, 134], [820, 310, 826, 327], [961, 134, 976, 186]]}
+{"id": 550845, "image": "train2017/000000550845.jpg", "image_sha256": "34591f23bee6d3c0e55c355aca8f226d1852abc258cc98023ea75316c82bfdfc", "target_boxes": []}
+{"id": 406205, "image": "train2017/000000406205.jpg", "image_sha256": "7f818b5f3773fc6e4e72c5a3982b46b0f463dde6ecbbbc64a1f74254c2673f1a", "target_boxes": [[113, 761, 122, 776], [179, 734, 191, 766], [275, 678, 288, 716], [305, 729, 312, 753], [316, 746, 334, 771], [361, 662, 371, 680], [485, 643, 499, 694], [710, 509, 728, 548]]}
+{"id": 487530, "image": "train2017/000000487530.jpg", "image_sha256": "b235d64ed4142b9e5fa405d982b19787d1002054fb8696703d8f96a38987e013", "target_boxes": [[391, 440, 434, 554], [584, 103, 616, 340], [591, 416, 615, 528], [636, 103, 688, 300], [748, 191, 803, 397]]}
+{"id": 125244, "image": "train2017/000000125244.jpg", "image_sha256": "e47e2361a16ef1e9c2725566310b1ba82bbc75991b272274ed1855ca955a53c5", "target_boxes": []}
+{"id": 74523, "image": "train2017/000000074523.jpg", "image_sha256": "6e68631c2fdfbe07f17cf408f901bd7d412133987f16b2492ede3c6e95aa021b", "target_boxes": [[676, 73, 720, 150], [709, 259, 729, 290]]}
+{"id": 413115, "image": "train2017/000000413115.jpg", "image_sha256": "e3126b93a1dcd68eae19cb9bbe30b3272003846a5ccbdcc9534e1d4ebd238f0b", "target_boxes": [[395, 296, 433, 394], [705, 336, 732, 444], [728, 541, 748, 587]]}

@@ -1,0 +1,16 @@
+{
+  "protocol_sha256": "2666d3b7bd676bbf1bec7652a048e463b66536b0d58782b28d5b66fdace6eda9",
+  "records_sha256": "90073ae6b999bb8561d7da2e2aadb7cb15ef27447be1329eea33ec58f3858cd0",
+  "images": 512,
+  "invalid": [],
+  "valid_adapter_empty": 7,
+  "base_calls": 7,
+  "valid_paired_empty": 7,
+  "images_with_base_true_positive": 1,
+  "base_empty": 0,
+  "base_box_totals": {
+    "true_positives": 1,
+    "false_positives": 6,
+    "false_negatives": 6
+  }
+}

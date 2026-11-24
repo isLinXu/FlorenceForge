@@ -1,0 +1,10 @@
+{
+  "negative_protocol_sha256": "8a7398348252140777947a401f5a329c0da73840eaacd88569da7b7d662a0e0b",
+  "records_sha256": "3ec6bc02172753c678d3015ba4fb586360bc10e28f100e9e3e2752dc2131b36c",
+  "images": 31,
+  "valid_images": 31,
+  "invalid": [],
+  "crop_calls": 124,
+  "negative_alarm_images": 3,
+  "false_positive_boxes": 4
+}

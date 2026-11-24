@@ -1,0 +1,9 @@
+{
+  "selection_sha256": "bdc0824e0fb65eeb6a8f7a83f0f686940c130262c4d646e3a6e125477d055c33",
+  "adapter_sha256": "2c653750f7ae2faf0aeb5829d2284a7dc591e0ee6b901e8a29c1260fe42f529d",
+  "python": "3.12.3",
+  "torch": "2.5.1+cu124",
+  "gpu": "NVIDIA GeForce RTX 4090 D",
+  "gpu_shared": true,
+  "note": "first crop includes warmup; per-call times do not represent end-to-end latency"
+}
