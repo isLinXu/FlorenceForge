@@ -54,7 +54,9 @@ _BOX_COORD_PATTERN = re.compile(
     r"[\[\(]\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*[\]\)]"
 )
 _POINT_COORD_PATTERN = re.compile(r"[\[\(]\s*(\d+)\s*,\s*(\d+)\s*[\]\)]")
-_LOC_VALUE_PATTERN = re.compile(r"<loc_(\d+)>")
+_LOC_VALUE_PATTERN = re.compile(r"<loc_?(\d+)>")
+_PALIGEMMA_LOC_VALUE_PATTERN = re.compile(r"<loc(\d+)>")
+PALIGEMMA_COORDINATE_MAX = 1023
 
 
 @dataclass(frozen=True)
@@ -331,12 +333,13 @@ def iou_normalized(
 def parse_vp_boxes(text: str) -> List[List[int]]:
     """Parse all VP box annotations from *text*.
 
-    Supports both ``<|box|>...</|box|>`` and ``<box>...</box>`` styles.
-    Payloads may be JSON lists, Python-like tuples, or Florence ``<loc_*>``
-    groups. Returns a list of ``[x1, y1, x2, y2]`` integer lists.
+    Supports wrapped VP markers and bare model-native location tokens. Both
+    Florence ``<loc_*>`` and PaliGemma ``<loc*>`` coordinate forms are accepted.
+    Returns a list of valid ``[x1, y1, x2, y2]`` integer lists.
     """
+    text = str(text or "")
     boxes: List[List[int]] = []
-    for payload in _iter_marker_payloads(str(text or ""), _BOX_SPAN_PATTERNS):
+    for payload in _iter_marker_payloads(text, _BOX_SPAN_PATTERNS):
         boxes.extend(
             _parse_coordinate_payload(
                 payload,
@@ -344,6 +347,11 @@ def parse_vp_boxes(text: str) -> List[List[int]]:
                 fallback_pattern=_BOX_COORD_PATTERN,
             )
         )
+    if not boxes:
+        groups = _parse_paligemma_loc_coordinate_groups(text, group_size=4)
+        if not groups:
+            groups = _parse_loc_coordinate_groups(text, group_size=4)
+        boxes = _filter_valid_coordinate_groups(groups, expected_length=4)
     return boxes
 
 
@@ -440,6 +448,26 @@ def _parse_loc_coordinate_groups(payload: str, *, group_size: int) -> List[List[
     return [
         values[index:index + group_size]
         for index in range(0, len(values) - group_size + 1, group_size)
+    ]
+
+
+def _parse_paligemma_loc_coordinate_groups(
+    payload: str, *, group_size: int
+) -> List[List[int]]:
+    """Convert PaliGemma's 1024-bin locations to the shared 1000-bin space."""
+    values = [int(value) for value in _PALIGEMMA_LOC_VALUE_PATTERN.findall(payload)]
+    groups = [
+        values[index:index + group_size]
+        for index in range(0, len(values) - group_size + 1, group_size)
+    ]
+    valid_groups = _filter_valid_coordinate_groups(
+        groups,
+        expected_length=group_size,
+        coord_max=PALIGEMMA_COORDINATE_MAX,
+    )
+    return [
+        [clamp_coordinate(value * COORDINATE_MAX / PALIGEMMA_COORDINATE_MAX) for value in group]
+        for group in valid_groups
     ]
 
 

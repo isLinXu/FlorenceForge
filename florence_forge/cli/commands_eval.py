@@ -178,6 +178,86 @@ def _run_tvp_eval_task(args) -> bool:
         return False
 
 
+def _run_gqa_eval_task(args) -> bool:
+    """Run reproducible direct/fixed/agentic GQA experiments."""
+    if not getattr(args, "image_root", None) or not args.output:
+        logger.error("❌ GQA 评估必须显式提供 --image-root 和 --output 目录")
+        return False
+    try:
+        from florence_forge.core.config import ModelConfig
+        from florence_forge.core.model import Florence2MultiTaskModel
+        from florence_forge.evaluation.agentic_gqa_benchmark import (
+            GQARunConfig,
+            ModelTaskAdapter,
+            run_gqa_benchmark,
+        )
+    except ImportError as exc:
+        logger.error(f"❌ 无法导入 GQA 评估模块: {exc}")
+        return False
+
+    logger.info("📊 开始 GQA 统一实验")
+    logger.info(f"   模型路径: {args.model}")
+    logger.info(f"   后端: {args.backend_name}")
+    logger.info(f"   输出目录: {args.output}")
+    try:
+        model = Florence2MultiTaskModel(
+            ModelConfig(
+                model_name=args.model,
+                backend_name=args.backend_name,
+                device=args.device,
+                use_lora=False,
+            )
+        )
+        model.load()
+        result = run_gqa_benchmark(
+            ModelTaskAdapter(model),
+            args.data,
+            args.output,
+            image_root=args.image_root,
+            config=GQARunConfig(
+                modes=tuple(args.gqa_mode or ["direct"]),
+                max_samples=args.max_samples,
+                seed=args.seed,
+                max_model_calls=args.max_model_calls,
+                max_new_tokens=args.max_new_tokens,
+                num_beams=args.num_beams,
+                bootstrap_samples=args.bootstrap_samples,
+                confidence_level=args.confidence_level,
+                bootstrap_seed=args.bootstrap_seed,
+                max_retries=args.gqa_max_retries,
+                recovery_strategies=tuple(args.recovery_strategy or ["retry"]),
+                fault_rate=args.fault_rate,
+                fault_type=args.fault_type,
+                fault_seed=args.fault_seed,
+                fault_tools=tuple(args.fault_tool or ()),
+                fault_first_attempt_only=not args.fault_all_attempts,
+            ),
+        )
+        for mode, mode_metrics in result["metrics"]["modes"].items():
+            overall = mode_metrics["overall"]
+            logger.info(
+                f"   {mode}: EM={overall['exact_match']} "
+                f"(n={overall['sample_count']}, errors={overall['execution_error_count']})"
+            )
+            recovery = overall["fault_recovery"]
+            if recovery["fault_injection_count"]:
+                logger.info(
+                    f"   {mode}: recovered={recovery['recovered_fault_count']}/"
+                    f"{recovery['fault_injection_count']} "
+                    f"(rate={recovery['recovery_rate']:.4f})"
+                )
+        logger.info(f"   predictions: {result['predictions_path']}")
+        logger.info(f"   metrics: {result['metrics_path']}")
+        logger.info(f"   comparison: {result['comparison_markdown_path']}")
+        logger.info(f"   manifest: {result['manifest_path']}")
+        return True
+    except Exception as exc:
+        logger.error(f"❌ GQA 评估任务失败: {exc}")
+        import traceback
+        logger.error(f"详细错误信息: {traceback.format_exc()}")
+        return False
+
+
 def run_eval_task(args) -> bool:
     """运行模型评估"""
     benchmark = getattr(args, "benchmark", "default")
@@ -187,6 +267,8 @@ def run_eval_task(args) -> bool:
             logger.error("基线对比、批次大小及每任务限量仅适用于标准评估")
             return False
         return _run_tvp_eval_task(args)
+    if benchmark == "gqa":
+        return _run_gqa_eval_task(args)
 
     model_path = args.model
     data_path = args.data

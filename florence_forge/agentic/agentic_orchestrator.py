@@ -34,6 +34,7 @@ free data-generation byproduct.
 
 from __future__ import annotations
 
+import json
 import logging
 import time
 from dataclasses import dataclass, field
@@ -104,6 +105,7 @@ class StepRecord:
     issues: List[str] = field(default_factory=list)
     attempts: int = 1
     transcript: str = ""  # agentic-token-wrapped trace for this sub-task
+    action_history: List[Dict[str, Any]] = field(default_factory=list)
 
 
 @dataclass
@@ -160,6 +162,34 @@ class AgentState:
             parts.append(f"{len(self.pending_issues)} pending issues")
         return "; ".join(parts) if parts else "no observations yet"
 
+    def evidence_summary(self) -> str:
+        """Serialize actual observations for downstream reasoning, not metadata.
+
+        ``summarize`` is intentionally compact bookkeeping for transcripts. In
+        contrast, this method preserves evidence content and excludes pending
+        issues so a VQA model cannot mistake process status for visual evidence.
+        """
+        parts: List[str] = []
+        if self.detected_objects:
+            parts.append(
+                "Detected objects: "
+                + json.dumps(self.detected_objects, ensure_ascii=False)
+            )
+        if self.extracted_text:
+            parts.append("Extracted text: " + " | ".join(self.extracted_text))
+        if self.located_regions:
+            parts.append(
+                "Located regions: "
+                + json.dumps(self.located_regions, ensure_ascii=False)
+            )
+        if self.counts:
+            parts.append(
+                "Counts: "
+                + ", ".join(f"{name}={count}" for name, count in self.counts.items())
+            )
+        parts.extend(f"Scene description: {text}" for text in self.descriptions)
+        return "\n".join(parts)
+
     def to_dict(self) -> Dict[str, Any]:
         return {
             "detected_objects": self.detected_objects,
@@ -182,6 +212,7 @@ class OrchestratorConfig:
     emit_transcript: bool = True  # build agentic-token-wrapped trace
     max_total_seconds: Optional[float] = None  # overall wall-clock budget for a run
     backend_kwargs: Dict[str, Any] = field(default_factory=dict)
+    recovery_strategy: str = "retry"  # retry=same action; corrective=change action
 
 
 @dataclass
@@ -238,6 +269,11 @@ class AgenticOrchestrator:
             )
         self.backend = backend
         self.config = config or OrchestratorConfig()
+        if self.config.recovery_strategy not in ("retry", "corrective"):
+            raise ValueError(
+                "recovery_strategy must be 'retry' or 'corrective', got "
+                f"{self.config.recovery_strategy!r}"
+            )
 
     def _budget_exceeded(self, start_time: Optional[float]) -> bool:
         """Return True if the overall time budget (``max_total_seconds``) elapsed."""
@@ -347,6 +383,7 @@ class AgenticOrchestrator:
             "attempts": record.attempts,
             "issues": record.issues,
             "transcript": record.transcript,
+            "action_history": record.action_history,
         }
 
     def run_stream(
@@ -558,26 +595,52 @@ class AgenticOrchestrator:
         sub: SubTask,
         state: AgentState,
     ) -> StepRecord:
-        tool_call = self.next_action(sub)
-        spec = get_tool_spec(tool_call.intent)
+        initial_call = self.next_action(sub)
+        current_call = initial_call
+        spec = get_tool_spec(current_call.intent)
         attempts = 0
         raw = ""
         parsed: Dict[str, Any] = {}
         verified = False
         issues: List[str] = []
         local_parts: List[str] = []
+        action_history: List[Dict[str, Any]] = []
+        backend_overrides: Dict[str, Any] = {}
+        action_strategy = "initial"
 
         max_attempts = 1 + max(0, self.config.max_retries)
         while attempts < max_attempts:
             attempts += 1
-            raw = self._invoke_tool(image, tool_call)
+            raw = self._invoke_tool(
+                image,
+                current_call,
+                sub_task_index=sub.index,
+                attempt=attempts,
+                backend_overrides=backend_overrides,
+            )
             parsed = self._parse_output(spec, raw)
             verified, issues = self._verify(spec, parsed, raw)
+            action_history.append({
+                "attempt": attempts,
+                "strategy": action_strategy,
+                "tool_call": {
+                    "intent": current_call.intent,
+                    "task_name": current_call.task_name,
+                    "text_input": current_call.text_input,
+                },
+                "backend_kwargs": {
+                    **self.config.backend_kwargs,
+                    **backend_overrides,
+                },
+                "raw_output": raw,
+                "verified": verified,
+                "issues": list(issues),
+            })
 
             if self.config.emit_transcript:
                 local_parts.append(wrap_phase(
                     "act",
-                    f"[sub {sub.index}] {tool_call.describe()} -> {raw[:120]}",
+                    f"[sub {sub.index}] {current_call.describe()} -> {raw[:120]}",
                 ))
                 local_parts.append(wrap_phase(
                     "verify",
@@ -588,14 +651,22 @@ class AgenticOrchestrator:
             if verified:
                 break
 
-            # <REFLECT> + retry strategy
+            # <REFLECT>: either repeat exactly or materially change the next action.
             if attempts < max_attempts:
-                strategy = self._reflect_strategy(spec, issues)
+                if self.config.recovery_strategy == "corrective":
+                    current_call, spec, backend_overrides, action_strategy = (
+                        self._corrective_action(
+                            current_call, spec, issues, attempts
+                        )
+                    )
+                else:
+                    action_strategy = self._reflect_strategy(spec, issues)
+                    backend_overrides = {}
                 if self.config.emit_transcript:
                     local_parts.append(wrap_phase(
                         "reflect",
                         f"Attempt {attempts} failed ({'; '.join(issues)}). "
-                        f"Strategy: {strategy}",
+                        f"Strategy: {action_strategy}",
                     ))
 
         if verified:
@@ -606,23 +677,101 @@ class AgenticOrchestrator:
         return StepRecord(
             sub_task_index=sub.index,
             intent=sub.intent,
-            tool_call=tool_call,
+            tool_call=initial_call,
             raw_output=raw,
             parsed=parsed,
             verified=verified,
             issues=issues,
             attempts=attempts,
             transcript="".join(local_parts),
+            action_history=action_history,
         )
 
-    def _invoke_tool(self, image: Any, call: ToolCall) -> str:
+    @staticmethod
+    def _corrective_action(
+        current_call: ToolCall,
+        spec: ToolSpec,
+        issues: List[str],
+        attempt: int,
+    ) -> tuple[ToolCall, ToolSpec, Dict[str, Any], str]:
+        """Return a materially different tool, query, or generation action."""
+        joined = " ".join(issues).lower()
+        if "backend error" in joined:
+            overrides = {"num_beams": attempt + 1}
+            return (
+                current_call,
+                spec,
+                overrides,
+                f"retry {current_call.task_name} with num_beams={attempt + 1}",
+            )
+
+        if "no boxes" in joined or "returned 0" in joined:
+            alternatives = {
+                "detect": "region_describe",
+                "region_describe": "detect",
+                "locate": "open_detect",
+                "open_detect": "locate",
+            }
+            target_name = alternatives.get(spec.intent)
+            if target_name:
+                target = get_tool_spec(target_name)
+                changed = ToolCall(
+                    intent=target.intent,
+                    task_name=target.task_name,
+                    text_input=current_call.text_input if target.needs_text_input else None,
+                )
+                return changed, target, {}, f"switch {spec.task_name} -> {target.task_name}"
+
+        if "count is zero" in joined:
+            revised = f"carefully recount individual instances of {current_call.text_input or 'the target objects'}"
+            changed = ToolCall(
+                intent=current_call.intent,
+                task_name=current_call.task_name,
+                text_input=revised,
+            )
+            return changed, spec, {}, "rewrite the counting query for instance-level recounting"
+
+        if "empty text" in joined:
+            alternatives = {
+                "read_text": "read_text_plain",
+                "read_text_plain": "read_text",
+                "describe": "region_describe",
+                "region_describe": "describe",
+                "region_category": "describe",
+            }
+            target_name = alternatives.get(spec.intent)
+            if target_name:
+                target = get_tool_spec(target_name)
+                changed = ToolCall(
+                    intent=target.intent,
+                    task_name=target.task_name,
+                    text_input=current_call.text_input if target.needs_text_input else None,
+                )
+                return changed, target, {}, f"switch {spec.task_name} -> {target.task_name} after empty text"
+
+        overrides = {"num_beams": attempt + 1}
+        return current_call, spec, overrides, f"adjust generation to num_beams={attempt + 1}"
+
+    def _invoke_tool(
+        self,
+        image: Any,
+        call: ToolCall,
+        *,
+        sub_task_index: int,
+        attempt: int,
+        backend_overrides: Optional[Dict[str, Any]] = None,
+    ) -> str:
         """Call the backend's native task; normalize output to a string."""
+        kwargs = {**self.config.backend_kwargs, **(backend_overrides or {})}
+        if getattr(self.backend, "accepts_attempt_metadata", False):
+            kwargs["_agentic_subtask_index"] = sub_task_index
+            kwargs["_agentic_attempt"] = attempt
         try:
             out = self.backend.predict_task(
                 images=image,
                 task_name=call.task_name,
                 text_input=call.text_input,
-                **self.config.backend_kwargs,
+                **kwargs,
             )
         except Exception as exc:  # noqa: BLE001 — surface as an issue, don't crash the loop
             logger.warning("Tool %s raised: %s", call.task_name, exc)
@@ -692,18 +841,8 @@ class AgenticOrchestrator:
 
     @staticmethod
     def _reflect_strategy(spec: ToolSpec, issues: List[str]) -> str:
-        """Pick a corrective strategy given verification issues."""
-        joined = " ".join(issues).lower()
-        if "no boxes" in joined or "returned 0" in joined:
-            return ("retry with denser detection "
-                    "(<DENSE_REGION_CAPTION>) for finer granularity")
-        if "count is zero" in joined:
-            return "re-scan and recount after grounding each instance"
-        if "empty text" in joined:
-            return "retry OCR at higher region resolution"
-        if "backend error" in joined:
-            return "retry the same tool once (transient failure)"
-        return "retry the same tool with adjusted inputs"
+        """Describe the legacy same-action retry without claiming correction."""
+        return f"retry {spec.task_name} with unchanged tool, input, and generation parameters"
 
     # -- state commit -------------------------------------------------------
 

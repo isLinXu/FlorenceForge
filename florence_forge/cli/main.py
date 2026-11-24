@@ -986,15 +986,112 @@ def create_parser() -> argparse.ArgumentParser:
     )
     eval_parser.add_argument(
         '--benchmark',
-        choices=['default', 'tvp'],
+        choices=['default', 'tvp', 'gqa'],
         default='default',
-        help='评估模式: default=标准多任务评估, tvp=TVP 思维链 benchmark',
+        help='评估模式: default=标准多任务评估, tvp=TVP benchmark, gqa=GQA 统一实验',
     )
     eval_parser.add_argument(
         '--max-samples',
         type=int,
         default=None,
-        help='TVP benchmark 最大样本数 (仅 --benchmark tvp 时生效)',
+        help='benchmark 最大样本数 (TVP/GQA 生效)',
+    )
+    eval_parser.add_argument(
+        '--image-root',
+        help='GQA 图片根目录 (仅 --benchmark gqa，必填)',
+    )
+    eval_parser.add_argument(
+        '--backend-name',
+        default='florence-2',
+        help='VLM 后端名称；GQA direct 需要支持 VQA 的后端 (默认: florence-2)',
+    )
+    eval_parser.add_argument(
+        '--gqa-mode',
+        action='append',
+        choices=['direct', 'fixed_pipeline', 'agentic'],
+        help='GQA 运行模式，可重复传入；默认 direct',
+    )
+    eval_parser.add_argument(
+        '--max-model-calls',
+        type=int,
+        default=4,
+        help='GQA 固定链/Agentic 每题最大模型调用数，含最终 VQA (默认: 4)',
+    )
+    eval_parser.add_argument(
+        '--max-new-tokens',
+        type=int,
+        default=32,
+        help='GQA 最终 VQA 最大生成 token 数 (默认: 32)',
+    )
+    eval_parser.add_argument(
+        '--num-beams',
+        type=int,
+        default=3,
+        help='GQA 最终 VQA beam 数，1 表示贪心解码 (默认: 3)',
+    )
+    eval_parser.add_argument(
+        '--seed',
+        type=int,
+        default=0,
+        help='GQA 确定性抽样种子 (默认: 0)',
+    )
+    eval_parser.add_argument(
+        '--bootstrap-samples',
+        type=int,
+        default=2000,
+        help='GQA 配对 bootstrap 重采样次数 (默认: 2000)',
+    )
+    eval_parser.add_argument(
+        '--confidence-level',
+        type=float,
+        default=0.95,
+        help='GQA 置信区间水平，范围 (0, 1) (默认: 0.95)',
+    )
+    eval_parser.add_argument(
+        '--bootstrap-seed',
+        type=int,
+        default=0,
+        help='GQA 配对 bootstrap 独立随机种子 (默认: 0)',
+    )
+    eval_parser.add_argument(
+        '--gqa-max-retries',
+        type=int,
+        default=0,
+        help='GQA 每个子任务最大额外重试次数，计入统一预算 (默认: 0)',
+    )
+    eval_parser.add_argument(
+        '--recovery-strategy',
+        action='append',
+        choices=['retry', 'corrective'],
+        help='GQA 恢复策略，可重复传入以进行同预算配对；默认 retry',
+    )
+    eval_parser.add_argument(
+        '--fault-rate',
+        type=float,
+        default=0.0,
+        help='GQA 工具故障注入概率，范围 [0, 1] (默认: 0)',
+    )
+    eval_parser.add_argument(
+        '--fault-type',
+        choices=['error', 'empty', 'malformed'],
+        default='error',
+        help='GQA 工具故障类型 (默认: error)',
+    )
+    eval_parser.add_argument(
+        '--fault-seed',
+        type=int,
+        default=0,
+        help='GQA 工具故障注入独立随机种子 (默认: 0)',
+    )
+    eval_parser.add_argument(
+        '--fault-tool',
+        action='append',
+        help='仅向指定工具任务注入故障，可重复；默认所有非 VQA 工具',
+    )
+    eval_parser.add_argument(
+        '--fault-all-attempts',
+        action='store_true',
+        help='允许每次工具尝试都注入故障；默认仅首次尝试',
     )
 
     eval_parser.add_argument('--baseline-model', help='标准评估中与候选模型使用相同样本的基线模型')

@@ -226,7 +226,14 @@ class Florence2MultiTaskModel(nn.Module):
         else:
             single_image = False
 
-        prompt = f"{task_prompt}{text_input}" if text_input else task_prompt
+        if text_input:
+            # PaliGemma uses natural-language prefixes such as ``answer`` and
+            # ``detect``; Florence prompts are structured tokens and must not
+            # receive an extra separator.
+            separator = " " if getattr(self._backend, "BACKEND_NAME", "") == "paligemma" else ""
+            prompt = f"{task_prompt}{separator}{text_input}"
+        else:
+            prompt = task_prompt
 
         # 编码
         inputs = self._backend.encode(text=[prompt] * len(images), images=images)
@@ -245,18 +252,32 @@ class Florence2MultiTaskModel(nn.Module):
         # 解码
         if isinstance(generated_ids, str):
             return generated_ids if single_image else [generated_ids]
-        if self._backend.ARCHITECTURE_TYPE == "decoder_only":
-            answers = generated_ids[:, inputs["input_ids"].shape[1]:]
-            decoded = self._backend.decode(answers, skip_special_tokens=False)
-            return decoded[0] if single_image else decoded
+
+        # Decoder-only models return prompt + continuation, whereas encoder-decoder
+        # models return only generated tokens. Remove the prompt before decoding so
+        # image tokens and instructions cannot leak into answers or tool outputs.
+        architecture = getattr(
+            self._backend,
+            "_architecture_type",
+            getattr(self._backend, "ARCHITECTURE_TYPE", ""),
+        )
+        prompt_length = inputs["input_ids"].shape[1]
+        if (
+            architecture in {"decoder_only", "causal_lm"}
+            and generated_ids.ndim == 2
+            and generated_ids.shape[1] > prompt_length
+        ):
+            generated_ids = generated_ids[:, prompt_length:]
+
+        # Keep structural location tokens, but never expose sequence delimiters.
         generated_text = self._backend.decode(generated_ids, skip_special_tokens=False)
 
-        # 清理输出（移除输入 prompt）
+        # 清理输出（移除输入 prompt 和序列边界标记）
         cleaned = []
         for text in generated_text:
             if prompt in text:
                 text = text.replace(prompt, "").strip()
-            cleaned.append(text)
+            cleaned.append(text.replace("<eos>", "").replace("<bos>", "").strip())
 
         return cleaned[0] if single_image else cleaned
 

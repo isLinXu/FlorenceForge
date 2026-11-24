@@ -1,0 +1,142 @@
+{
+  "schema_version": 1,
+  "protocol_id": "gqa-paligemma-holdout-v1",
+  "created_at": "2026-10-27T10:16:37.465955+00:00",
+  "status": "frozen",
+  "data": {
+    "directory": "data/gqa/val_balanced_holdout_seed20261027_n512",
+    "questions": "data/gqa/val_balanced_holdout_seed20261027_n512/questions.json",
+    "subset_manifest": "data/gqa/val_balanced_holdout_seed20261027_n512/subset_manifest.json",
+    "split": "val_balanced",
+    "sample_count": 512,
+    "selection_seed": 20261027,
+    "excluded_question_ids": [
+      "01417011",
+      "0167377",
+      "03262245",
+      "03318431",
+      "03433692",
+      "03437169",
+      "03493955",
+      "0365933",
+      "05491615",
+      "06222534",
+      "06564130",
+      "06566426",
+      "07598996",
+      "0829456",
+      "08337624",
+      "08651263",
+      "09179577",
+      "09432410",
+      "096049",
+      "09982030",
+      "10682334",
+      "11293734",
+      "12252824",
+      "14192896",
+      "161065162",
+      "16434006",
+      "17397767",
+      "17596714",
+      "18168885",
+      "18602180",
+      "19104279",
+      "19359515"
+    ],
+    "excluded_question_ids_sha256": "6adbc2b78b6dd65bca4b3ad23b07db786b510103c1a9b1d160581c19bdc66aeb",
+    "questions_sha256": "7c510431f05e20aac9235b17fec2269cc3228b99e30c21797eed98de93225c06",
+    "subset_manifest_sha256": "b15b3a6df4bcfdd4c3fb164d3295f9153126f889e4c78ba6cf07019a6aa580af",
+    "question_ids_sha256": "7c6ea45cdf76c1f27ee7e3136cde5e27b5cdbff9cb223caafd4faa0ce6d06ab6",
+    "question_count": 512,
+    "image_count": 489
+  },
+  "development_manifests": [
+    {
+      "path": "data/gqa/val_balanced_seed42_n32/subset_manifest.json",
+      "sha256": "7ddfc1f60e4625724b653ae61c4c694d293bb92dc702c1a222cf819cd28c5667",
+      "question_ids_sha256": "6adbc2b78b6dd65bca4b3ad23b07db786b510103c1a9b1d160581c19bdc66aeb"
+    }
+  ],
+  "model": {
+    "directory": "models/paligemma-3b-mix-224",
+    "files_sha256": {
+      "models/paligemma-3b-mix-224/config.json": "acdf1016c0f752846bd0f3b4289256352b8f81aa8e39f6270220cc6f2fb5c1a7",
+      "models/paligemma-3b-mix-224/generation_config.json": "e851cababc44e9fbd81a42b19f9220638832bf8a17e0927bb7cbba97b446893d",
+      "models/paligemma-3b-mix-224/model-00001-of-00003.safetensors": "63fd690cdad783794ce4c1d7893ef1f88bc26f4ae94b1925f5d3ad199dbbed87",
+      "models/paligemma-3b-mix-224/model-00002-of-00003.safetensors": "c24cf160613c9fcf69641b4eace7de94d07aaabba88800815137453a5fc32f38",
+      "models/paligemma-3b-mix-224/model-00003-of-00003.safetensors": "6222ec75c92d438886eaa3a2c5970c7e7973c213937a799ca6c5106f5fae829a",
+      "models/paligemma-3b-mix-224/model.safetensors.index.json": "4c409fac461b069803703357d42cbd5eb822778ccc959af82da07b5899f1b6ef",
+      "models/paligemma-3b-mix-224/preprocessor_config.json": "ae5e5f748a642ae71344facf4012b1607852db13f080e42cd12b5db4e75ca7e8",
+      "models/paligemma-3b-mix-224/special_tokens_map.json": "5ef37093ae4236587b6e8266acb815b46e2db8ce656c66552bfa574d32880405",
+      "models/paligemma-3b-mix-224/tokenizer.json": "ef6773c135b77b834de1d13c75a4c98ab7a3684ffd602d1831e1f1bf5467c563",
+      "models/paligemma-3b-mix-224/tokenizer.model": "8986bb4f423f07f8c7f70d0dbe3526fb2316056c17bae71b1ea975e77a168fc6",
+      "models/paligemma-3b-mix-224/tokenizer_config.json": "3259402b1d1802e02417d7bff75a889ec61d359d15be6050a957b307c48edbbe"
+    }
+  },
+  "code_files_sha256": {
+    "florence_forge/agentic/agentic_orchestrator.py": "14451fe0966f6daded3e4e0cca995d873494dd41f4220f0ceaa085fabfcdf4ff",
+    "florence_forge/core/model.py": "ef52c3cd3241da5ca1282f4dd3c9347ad1c4c6f6ffffa33b1f29ba6026d16e21",
+    "florence_forge/core/visual_primitives.py": "fefa09ef3ad0ab69a23ee907fa6cbb2bc9647322b7fdaf4309df2407febb6f7d",
+    "florence_forge/evaluation/agentic_gqa_benchmark.py": "cca696979940b429a990d9018b1c12e4fe068f6bec4a9f4b30dd5ba3e26fc921",
+    "florence_forge/evaluation/gqa_comparison.py": "cfc8bcc648ed2b7153ea91c196dc927b2664ff8a00fceb64d843beaa8b31a92d",
+    "florence_forge/evaluation/gqa_dataset.py": "dceb3ce649d7abbb8b06d386c4813bc9afc914fb3d15a8d65414754849936991",
+    "florence_forge/evaluation/gqa_fault_injection.py": "56ea9e7bdbf82ba79690f1415a8125a7064b3c3d8d0b939ba84cf89f9b195e2b",
+    "florence_forge/evaluation/gqa_protocol.py": "130d9c7c097165dfeedd493a450971c2d75febd3c82f1babe8f79b6ffe967382",
+    "scripts/merge_gqa_shards.py": "01bf920ad05844adb1422c82602ca94a33e92ca806a7880c5cb7f5dd0a1c3d38",
+    "scripts/prepare_gqa_subset.py": "71b9301538a287de2a814ec6145c900ee08661f6093401cbdb8993471d964b10",
+    "scripts/run_gqa_batched.py": "df1dd9c9b33cdf23479e6ffcb4adfd3a3e8f79158b9ce6f88059f9f5e3b5438d"
+  },
+  "execution": {
+    "arms": [
+      "direct",
+      "fixed_retry",
+      "fixed_corrective",
+      "agentic_retry",
+      "agentic_corrective"
+    ],
+    "output_root": "runs/gqa_holdout_seed20261027_n512",
+    "batch_size": 8,
+    "device": "mps",
+    "backend_name": "paligemma",
+    "max_model_calls": 5,
+    "max_new_tokens": 16,
+    "num_beams": 1,
+    "seed": 42,
+    "gqa_max_retries": 1,
+    "fault_rate": 1.0,
+    "fault_type": "error",
+    "fault_seed": 42,
+    "fault_tools": [
+      "DETAILED_CAPTION"
+    ],
+    "bootstrap_samples": 2000,
+    "confidence_level": 0.95,
+    "bootstrap_seed": 42
+  },
+  "analysis": {
+    "primary_endpoint": "paired exact-match difference",
+    "primary_comparisons": [
+      [
+        "agentic:retry",
+        "agentic:corrective"
+      ]
+    ],
+    "secondary_comparisons": [
+      [
+        "fixed_pipeline:retry",
+        "fixed_pipeline:corrective"
+      ],
+      [
+        "fixed_pipeline:corrective",
+        "agentic:corrective"
+      ]
+    ],
+    "descriptive_baseline": "direct",
+    "minimum_important_difference_pp": 5.0,
+    "decision_rule": "Require the paired 95% CI to exclude zero and the observed improvement to be at least 5 pp, without extra model-call budget.",
+    "development_only": true,
+    "post_hoc_changes_require_new_holdout": true
+  },
+  "data_bound_at": "2026-10-27T11:24:31.131383+00:00"
+}

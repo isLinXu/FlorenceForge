@@ -258,8 +258,9 @@ audit_report*.md
 .analysis_stage*.md
 coverage_baseline.json
 
-# Local data & experiment outputs
+# Local data, model weights & experiment outputs
 data/
+models/
 experiments/
 validation_results/
 

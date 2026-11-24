@@ -91,3 +91,52 @@ class TestModelBackendIntegration:
         }
         info = model.get_model_info()
         assert info["backend"] == "test"
+
+    def test_decoder_only_image_generation_returns_only_clean_continuation(self):
+        from PIL import Image
+
+        from florence_forge.core.model import Florence2MultiTaskModel
+
+        model = Florence2MultiTaskModel.__new__(Florence2MultiTaskModel)
+        model._backend = MagicMock()
+        model._backend._architecture_type = "causal_lm"
+        model._backend.encode.return_value = {
+            "input_ids": torch.tensor([[1, 2, 3]]),
+            "pixel_values": torch.randn(1, 3, 224, 224),
+            "attention_mask": torch.ones(1, 3, dtype=torch.long),
+        }
+        model._backend.generate.return_value = torch.tensor([[1, 2, 3, 4, 5]])
+        model._backend.decode.return_value = ["train tracks<eos>"]
+
+        output = model.generate(
+            images=Image.new("RGB", (4, 4)),
+            task_prompt="answer",
+            text_input="What is there?",
+        )
+
+        assert output == "train tracks"
+        decoded_ids = model._backend.decode.call_args.args[0]
+        assert decoded_ids.tolist() == [[4, 5]]
+
+    def test_paligemma_natural_language_prompt_has_query_separator(self):
+        from PIL import Image
+
+        from florence_forge.core.model import Florence2MultiTaskModel
+
+        model = Florence2MultiTaskModel.__new__(Florence2MultiTaskModel)
+        model._backend = MagicMock()
+        model._backend.BACKEND_NAME = "paligemma"
+        model._backend.encode.return_value = {
+            "input_ids": torch.tensor([[1, 2]]),
+            "pixel_values": torch.randn(1, 3, 224, 224),
+        }
+        model._backend.generate.return_value = torch.tensor([[1, 2, 3]])
+        model._backend.decode.return_value = ["train"]
+
+        model.generate(
+            images=Image.new("RGB", (4, 4)),
+            task_prompt="detect",
+            text_input="train",
+        )
+
+        assert model._backend.encode.call_args.kwargs["text"] == ["detect train"]

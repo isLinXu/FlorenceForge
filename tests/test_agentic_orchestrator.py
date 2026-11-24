@@ -68,6 +68,26 @@ def _box_payload(boxes: List[List[int]]) -> str:
     return format_box(boxes)
 
 
+def test_evidence_summary_contains_observations_not_process_bookkeeping():
+    from florence_forge.agentic import AgentState
+
+    state = AgentState(
+        descriptions=["A red dog on grass."],
+        counts={"dog": 2},
+        extracted_text=["WOOF"],
+        pending_issues=["detect returned no boxes"],
+    )
+
+    evidence = state.evidence_summary()
+
+    assert "Scene description: A red dog on grass." in evidence
+    assert "Counts: dog=2" in evidence
+    assert "Extracted text: WOOF" in evidence
+    assert "pending issues" not in evidence
+    assert "1 descriptions" not in evidence
+    assert AgentState().evidence_summary() == ""
+
+
 # ---------------------------------------------------------------------------
 # 1. Tool registry
 # ---------------------------------------------------------------------------
@@ -673,6 +693,129 @@ class TestAgenticApiSerializationContract:
             assert "parsed" in step
             assert "transcript" in step
             assert isinstance(result["state"], dict)
+
+
+class TestCorrectiveRecovery:
+    def test_no_boxes_switches_tool_and_commits_final_observation(self):
+        from florence_forge.agentic import (
+            AgenticOrchestrator, AgentState, OrchestratorConfig, SubTask,
+        )
+
+        backend = MockBackend(responses={
+            "OD": "",
+            "DENSE_REGION_CAPTION": _box_payload([[10, 20, 50, 60]]),
+        })
+        orch = AgenticOrchestrator(
+            backend,
+            OrchestratorConfig(
+                max_retries=1, recovery_strategy="corrective", emit_transcript=False
+            ),
+        )
+        state = AgentState()
+        record = orch._execute_sub_task(
+            None, SubTask(index=0, goal="detect", intent="detect"), state
+        )
+
+        assert record.verified is True
+        assert [call["task_name"] for call in backend.calls] == [
+            "OD", "DENSE_REGION_CAPTION"
+        ]
+        assert record.tool_call.task_name == "OD"
+        assert record.action_history[1]["strategy"] == (
+            "switch OD -> DENSE_REGION_CAPTION"
+        )
+        assert record.action_history[1]["verified"] is True
+        assert len(state.located_regions) == 1
+        assert not state.detected_objects
+
+    def test_backend_error_changes_generation_parameters(self):
+        from florence_forge.agentic import (
+            AgenticOrchestrator, AgentState, OrchestratorConfig, SubTask,
+        )
+
+        class Backend:
+            def __init__(self):
+                self.calls = []
+
+            def predict_task(self, images, task_name, text_input=None, **kwargs):
+                self.calls.append(kwargs)
+                if len(self.calls) == 1:
+                    raise RuntimeError("transient")
+                return _box_payload([[10, 20, 50, 60]])
+
+        backend = Backend()
+        orch = AgenticOrchestrator(
+            backend,
+            OrchestratorConfig(
+                max_retries=1, recovery_strategy="corrective", emit_transcript=False
+            ),
+        )
+        record = orch._execute_sub_task(
+            None, SubTask(index=0, goal="detect", intent="detect"), AgentState()
+        )
+
+        assert record.verified is True
+        assert backend.calls == [{}, {"num_beams": 2}]
+        assert record.action_history[1]["backend_kwargs"] == {"num_beams": 2}
+
+    def test_count_failure_rewrites_query(self):
+        from florence_forge.agentic import (
+            AgenticOrchestrator, AgentState, OrchestratorConfig, SubTask,
+        )
+
+        class Backend:
+            def __init__(self):
+                self.inputs = []
+
+            def predict_task(self, images, task_name, text_input=None, **kwargs):
+                self.inputs.append(text_input)
+                return "0" if len(self.inputs) == 1 else "3"
+
+        backend = Backend()
+        orch = AgenticOrchestrator(
+            backend,
+            OrchestratorConfig(
+                max_retries=1, recovery_strategy="corrective", emit_transcript=False
+            ),
+        )
+        record = orch._execute_sub_task(
+            None,
+            SubTask(index=0, goal="count", intent="count", text_input="dogs"),
+            AgentState(),
+        )
+
+        assert record.verified is True
+        assert backend.inputs[0] == "dogs"
+        assert "recount individual instances" in backend.inputs[1]
+        assert record.action_history[0]["tool_call"]["text_input"] == "dogs"
+        assert record.action_history[1]["tool_call"]["text_input"] == backend.inputs[1]
+
+    def test_legacy_retry_remains_exactly_unchanged(self):
+        from florence_forge.agentic import (
+            AgenticOrchestrator, AgentState, OrchestratorConfig, SubTask,
+        )
+
+        backend = MockBackend(responses={"OD": ""})
+        orch = AgenticOrchestrator(
+            backend,
+            OrchestratorConfig(max_retries=1, recovery_strategy="retry", emit_transcript=False),
+        )
+        record = orch._execute_sub_task(
+            None, SubTask(index=0, goal="detect", intent="detect"), AgentState()
+        )
+
+        first, second = record.action_history
+        assert first["tool_call"] == second["tool_call"]
+        assert first["backend_kwargs"] == second["backend_kwargs"]
+        assert "unchanged" in second["strategy"]
+
+    def test_unknown_recovery_strategy_fails(self):
+        from florence_forge.agentic import AgenticOrchestrator, OrchestratorConfig
+
+        with pytest.raises(ValueError, match="recovery_strategy"):
+            AgenticOrchestrator(
+                MockBackend(), OrchestratorConfig(recovery_strategy="magic")
+            )
 
 
 if __name__ == "__main__":

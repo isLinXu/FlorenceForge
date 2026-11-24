@@ -6,6 +6,7 @@ from PIL import Image
 from florence_forge.core.tasks import get_task_config, validate_task_name
 from florence_forge.core.visual_primitives import (
     VISUAL_PRIMITIVE_PLAIN_TOKENS,
+    parse_vp_boxes,
     VISUAL_PRIMITIVE_SPECIAL_TOKENS,
     format_ref_box,
     format_ref_box_loc_tokens,
@@ -82,6 +83,15 @@ def test_visual_primitive_parser_extracts_ref_boxes():
     assert detections == [
         {"label": "red cat", "bbox": [10, 20, 30, 40], "confidence": 1.0},
         {"label": "red cat", "bbox": [50, 60, 70, 80], "confidence": 1.0},
+    ]
+
+
+def test_parse_vp_boxes_accepts_and_rescales_bare_paligemma_location_tokens():
+    text = "<loc0262><loc0304><loc0366><loc0698> train"
+
+    assert parse_vp_boxes(text) == [[256, 297, 357, 682]]
+    assert parse_vp_boxes("<loc0000><loc0000><loc1022><loc1023> person") == [
+        [0, 0, 998, 999]
     ]
 
 
