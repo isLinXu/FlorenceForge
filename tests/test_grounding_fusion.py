@@ -41,3 +41,30 @@ def test_rescue_preserves_existing_gated_behavior():
 def test_rescue_rejects_invalid_threshold(minimum):
     with pytest.raises(ValueError):
         rescue_box_fusion([], [], minimum_base_boxes=minimum)
+
+
+def test_selective_fusion_calls_base_only_for_small_nonempty_gate():
+    from florence_forge.deployment.grounding_fusion import selective_box_fusion
+    gate = [{"label": "cup", "bbox": [10, 10, 50, 50]}]
+    other = {"label": "cup", "bbox": [100, 100, 150, 150]}
+    calls = []
+    def acquire():
+        calls.append(1)
+        return [gate[0], other]
+    assert selective_box_fusion([], acquire, maximum_gate_boxes=1) == ([], False)
+    assert selective_box_fusion(gate + [other], acquire, maximum_gate_boxes=1) == (gate + [other], False)
+    assert not calls
+    assert selective_box_fusion(gate, acquire, maximum_gate_boxes=1) == (gate + [other], True)
+    assert len(calls) == 1
+
+
+def test_selective_fusion_validates_and_propagates_failures():
+    from florence_forge.deployment.grounding_fusion import selective_box_fusion
+    with pytest.raises(ValueError):
+        selective_box_fusion([], lambda: [], maximum_gate_boxes=-1)
+    with pytest.raises(ValueError):
+        selective_box_fusion([{"label":"cup", "bbox":[0,0,2000,2]}], lambda: [], maximum_gate_boxes=0)
+    def fail():
+        raise RuntimeError("model unavailable")
+    with pytest.raises(RuntimeError, match="model unavailable"):
+        selective_box_fusion([{"label":"cup", "bbox":[1,1,2,2]}], fail, maximum_gate_boxes=1)

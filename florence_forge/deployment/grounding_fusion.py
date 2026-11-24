@@ -1,6 +1,6 @@
 """Fuse normalized grounding boxes using a second model as an image-level gate."""
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 import math
 
 from ..core.visual_primitives import validate_normalized_bbox
@@ -44,3 +44,19 @@ def rescue_box_fusion(base: Sequence[Mapping], gate: Sequence[Mapping], *, minim
         gated_box_fusion(base, (), iou_threshold=iou_threshold)
         return [dict(detection) for detection in base]
     return gated_box_fusion(base, gate, iou_threshold=iou_threshold)
+
+
+def selective_box_fusion(gate: Sequence[Mapping], acquire_base: Callable[[], Sequence[Mapping]], *,
+                         maximum_gate_boxes: int, iou_threshold: float = 0.5):
+    """Acquire base evidence only for nonempty gates with at most the fixed number of boxes.
+
+    Returns ``(boxes, base_called)``. Empty gate output remains empty and must
+    not be interpreted as proof of target absence. Provider failures propagate.
+    """
+    if isinstance(maximum_gate_boxes, bool) or not isinstance(maximum_gate_boxes, int) or maximum_gate_boxes < 0:
+        raise ValueError("maximum_gate_boxes must be a nonnegative integer")
+    # Validate even if the callback is not invoked.
+    validated = gated_box_fusion((), gate, iou_threshold=iou_threshold)
+    if not gate or len(gate) > maximum_gate_boxes:
+        return validated, False
+    return gated_box_fusion(acquire_base(), gate, iou_threshold=iou_threshold), True
