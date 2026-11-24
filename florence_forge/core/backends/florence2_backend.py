@@ -106,6 +106,14 @@ class Florence2Backend(BaseVLMBackend):
     BACKEND_NAME = "florence-2"
     GENERATE_DEFAULTS: dict = {"use_cache": False}
 
+    def generate(self, input_ids, pixel_values, attention_mask=None, **kwargs):
+        """Match floating image tensors to Florence's model precision."""
+        self.load()
+        dtype = getattr(self.model, "dtype", None)
+        if isinstance(dtype, torch.dtype) and dtype.is_floating_point and pixel_values.is_floating_point():
+            pixel_values = pixel_values.to(dtype=dtype)
+        return super().generate(input_ids, pixel_values, attention_mask=attention_mask, **kwargs)
+
     def __init__(self, config: Any):
         """初始化
 

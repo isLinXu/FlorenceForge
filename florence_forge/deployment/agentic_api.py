@@ -96,6 +96,14 @@ class ToolsResponse(BaseModel):
     count: int
 
 
+class AdaptiveResultResponse(BaseModel):
+    goal: str
+    status: str
+    observations: Dict[str, Any] = Field(default_factory=dict)
+    calls: List[Dict[str, Any]] = Field(default_factory=list)
+    issues: List[str] = Field(default_factory=list)
+
+
 def _require_fastapi() -> None:
     if not FASTAPI_AVAILABLE:
         raise ImportError(
@@ -146,7 +154,7 @@ def _sse(event_type: str, payload: Dict[str, Any]) -> str:
     )
 
 
-def register_agentic_routes(app: "FastAPI", inference_backend: Any) -> None:
+def register_agentic_routes(app: "FastAPI", inference_backend: Any, adaptive_backend: Any = None) -> None:
     """Add synchronous and SSE Agentic endpoints to a FastAPI application."""
     _require_fastapi()
     router = APIRouter(prefix="/agentic", tags=["agentic"])
@@ -211,6 +219,89 @@ def register_agentic_routes(app: "FastAPI", inference_backend: Any) -> None:
             for tool in list_tools()
         ]
         return {"tools": tools, "count": len(tools)}
+
+    @router.post("/adaptive", response_model=AdaptiveResultResponse)
+    async def run_adaptive(
+        image: UploadFile = File(...),  # type: ignore[arg-type]
+        goal: str = Form(..., min_length=1, max_length=4000),  # type: ignore[arg-type]
+        target: Optional[str] = Form(None, max_length=256),  # type: ignore[arg-type]
+        max_calls: int = Form(4, ge=1, le=16),  # type: ignore[arg-type]
+    ) -> Dict[str, Any]:
+        """Run the explicitly configured adaptive model router."""
+        if adaptive_backend is None:
+            raise HTTPException(status_code=503, detail="Adaptive model router is not configured")
+        if not goal.strip():
+            raise HTTPException(status_code=422, detail="Goal must not be blank")
+        from florence_forge.agentic import AdaptiveFlorenceAgent
+
+        pil_img = await read_image(image)
+        agent = AdaptiveFlorenceAgent(adaptive_backend, max_calls=max_calls)
+        def execute():
+            import torch
+            with torch.inference_mode():
+                return agent.run(image=pil_img, goal=goal, target=target)
+        async with semaphore:
+            result = await run_in_threadpool(execute)
+        return result.to_dict()
+
+    @router.post("/inspect", response_model=AdaptiveResultResponse)
+    async def inspect_target(
+        image: UploadFile = File(...),  # type: ignore[arg-type]
+        target: str = Form(..., min_length=1, max_length=256),  # type: ignore[arg-type]
+        max_calls: int = Form(4, ge=1, le=16),  # type: ignore[arg-type]
+        crop_fallback: bool = Form(False),  # type: ignore[arg-type]
+    ) -> Dict[str, Any]:
+        """Locate an explicitly named target and describe its unique region."""
+        if adaptive_backend is None:
+            raise HTTPException(status_code=503, detail="Adaptive model router is not configured")
+        if not target.strip():
+            raise HTTPException(status_code=422, detail="Target must not be blank")
+        from florence_forge.agentic import AdaptiveFlorenceAgent
+
+        pil_img = await read_image(image)
+        agent = AdaptiveFlorenceAgent(adaptive_backend, max_calls=max_calls)
+
+        def execute():
+            import torch
+            with torch.inference_mode():
+                return agent.inspect_target(image=pil_img, target=target, allow_crop_fallback=crop_fallback)
+
+        async with semaphore:
+            result = await run_in_threadpool(execute)
+        return result.to_dict()
+
+    @router.post("/inspect-region", response_model=AdaptiveResultResponse)
+    async def inspect_region(
+        image: UploadFile = File(...),  # type: ignore[arg-type]
+        box: str = Form(..., max_length=64),  # type: ignore[arg-type]
+        max_calls: int = Form(2, ge=1, le=16),  # type: ignore[arg-type]
+        crop_fallback: bool = Form(False),  # type: ignore[arg-type]
+    ) -> Dict[str, Any]:
+        """Describe a caller-selected normalized xyxy region."""
+        if adaptive_backend is None:
+            raise HTTPException(status_code=503, detail="Adaptive model router is not configured")
+        try:
+            values = json.loads(box)
+            from florence_forge.core.visual_primitives import validate_normalized_bbox
+            if (not isinstance(values, list) or len(values) != 4
+                    or any(isinstance(v, bool) or not isinstance(v, int) for v in values)
+                    or not validate_normalized_bbox(values) or values[0] == values[2] or values[1] == values[3]):
+                raise ValueError("invalid box")
+        except (TypeError, ValueError):
+            raise HTTPException(status_code=422, detail="Box must be a nondegenerate normalized xyxy integer array") from None
+        from florence_forge.agentic import AdaptiveFlorenceAgent
+
+        pil_img = await read_image(image)
+        agent = AdaptiveFlorenceAgent(adaptive_backend, max_calls=max_calls)
+
+        def execute():
+            import torch
+            with torch.inference_mode():
+                return agent.inspect_region(image=pil_img, box=values, allow_crop_fallback=crop_fallback)
+
+        async with semaphore:
+            result = await run_in_threadpool(execute)
+        return result.to_dict()
 
     @router.post("/run", response_model=OrchestratorResultResponse)
     async def run_agentic(

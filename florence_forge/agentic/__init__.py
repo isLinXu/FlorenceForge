@@ -24,6 +24,9 @@ the codebase.
 
 from __future__ import annotations
 
+from .adaptive import AdaptiveFlorenceAgent, AdaptiveResult, GroundingEvidencePolicy
+from .model_router import ModelRule, TaskModelRouter
+
 from .agentic_orchestrator import (
     ToolBackend,
     ToolCall,
@@ -43,6 +46,11 @@ from .tool_registry import (
 )
 
 __all__ = [
+    "AdaptiveFlorenceAgent",
+    "AdaptiveResult",
+    "GroundingEvidencePolicy",
+    "ModelRule",
+    "TaskModelRouter",
     "ToolBackend",
     "ToolCall",
     "StepRecord",

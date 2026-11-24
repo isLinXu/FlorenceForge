@@ -120,7 +120,8 @@ class ModelServer:
         port: int = 8000,
         title: str = "Florence Forge Model Server",
         description: str = "Florence-2 模型推理服务",
-        version: Optional[str] = None
+        version: Optional[str] = None,
+        adaptive_backend: Optional[Any] = None,
     ):
         """初始化模型服务器
         
@@ -150,6 +151,24 @@ class ModelServer:
             self.inference_backend = NativeInferenceBackend(inference_engine)
         self.host = host
         self.port = port
+
+        if adaptive_backend is not None:
+            from ..agentic import TaskModelRouter
+            if not isinstance(adaptive_backend, TaskModelRouter):
+                raise TypeError("adaptive_backend must be a TaskModelRouter")
+            # Existing endpoints bypass the adaptive router lock. Reject obvious
+            # sharing; callers must ensure less-visible storage is not shared.
+            general_model = getattr(self.inference_engine, "model", None)
+            general_backend = getattr(general_model, "_backend", None)
+            general_weights = getattr(general_backend, "_model", None)
+            for managed in adaptive_backend.models.values():
+                managed_backend = getattr(managed, "_backend", None)
+                managed_weights = getattr(managed_backend, "_model", None)
+                if (managed is self.inference_engine or managed is general_model
+                        or (general_backend is not None and managed_backend is general_backend)
+                        or (general_weights is not None and managed_weights is general_weights)):
+                    raise ValueError("adaptive models must be independent of the general inference engine")
+        self.adaptive_backend = adaptive_backend
 
         if version is None:
             from .. import __version__ as _pkg_version
@@ -184,7 +203,7 @@ class ModelServer:
         self._setup_routes()
         if MULTIPART_AVAILABLE:
             from .agentic_api import register_agentic_routes
-            register_agentic_routes(self.app, self.inference_backend)
+            register_agentic_routes(self.app, self.inference_backend, self.adaptive_backend)
         
         logger.info(f"模型服务器初始化完成: {host}:{port}")
     
@@ -223,6 +242,9 @@ class ModelServer:
                 "endpoints": {
                     "predict": "/predict",
                     "predict_batch": "/predict/batch",
+                    "adaptive": "/agentic/adaptive" if MULTIPART_AVAILABLE else None,
+                    "inspect": "/agentic/inspect" if MULTIPART_AVAILABLE else None,
+                    "inspect_region": "/agentic/inspect-region" if MULTIPART_AVAILABLE else None,
                     "health": "/health",
                     "stats": "/stats",
                     "model_info": "/model/info"
@@ -611,6 +633,7 @@ def create_server(
     port: int = 8000,
     device: str = "auto",
     backend: str = "native",
+    adaptive_backend: Optional[Any] = None,
     **engine_kwargs
 ) -> ModelServer:
     """创建模型服务器的便捷函数
@@ -641,7 +664,8 @@ def create_server(
     server = ModelServer(
         inference_engine=inference_backend,
         host=host,
-        port=port
+        port=port,
+        adaptive_backend=adaptive_backend,
     )
     
     return server
