@@ -1,0 +1,143 @@
+{
+  "records_sha256": "39831bdf671b0b57b0b8e9b51611230ed9512b6b00695012f9bf73e6ead653c5",
+  "routes_sha256": "85bda3cef135dcdefbb03ee50cf5839eba1687dc885c4c63a814b94821c908cf",
+  "routing": {
+    "total": 35,
+    "correct": 30,
+    "errors": [
+      {
+        "goal": "find all objects",
+        "expected": [
+          "OD"
+        ],
+        "actual": [
+          "CAPTION_TO_PHRASE_GROUNDING"
+        ],
+        "expected_target": null,
+        "actual_target": "all objects"
+      },
+      {
+        "goal": "detect the traffic light",
+        "expected": [
+          "CAPTION_TO_PHRASE_GROUNDING"
+        ],
+        "actual": [
+          "OD"
+        ],
+        "expected_target": "traffic light",
+        "actual_target": null
+      },
+      {
+        "goal": "what is in the picture?",
+        "expected": [
+          "DETAILED_CAPTION"
+        ],
+        "actual": [],
+        "expected_target": null,
+        "actual_target": null
+      },
+      {
+        "goal": "what does the sign say?",
+        "expected": [
+          "OCR_WITH_REGION"
+        ],
+        "actual": [],
+        "expected_target": null,
+        "actual_target": null
+      },
+      {
+        "goal": "\u8f66\u5728\u54ea\u91cc",
+        "expected": [
+          "CAPTION_TO_PHRASE_GROUNDING"
+        ],
+        "actual": [],
+        "expected_target": "\u8f66",
+        "actual_target": null
+      }
+    ]
+  },
+  "tasks": {
+    "ground_count": {
+      "n": 32,
+      "complete": 32,
+      "call_attempts": 32,
+      "actual_model_calls": 32,
+      "elapsed_mean_seconds": 0.0781192461727187,
+      "elapsed_median_seconds": 0.07492107711732388,
+      "elapsed_max_seconds": 0.11577972024679184,
+      "excluded_failures": 0,
+      "detection": {
+        "precision": 0.38461538461538464,
+        "recall": 0.375,
+        "f1": 0.379746835443038,
+        "true_positives": 15,
+        "false_positives": 24,
+        "false_negatives": 25,
+        "mAP": 0.14444444444444446
+      },
+      "counts": {
+        "target_present": 16,
+        "positive_count_exact": 8,
+        "positive_count_returned": 16,
+        "negative_images": 16,
+        "negative_with_alarm": 16,
+        "negative_abstained": 0
+      }
+    },
+    "detect": {
+      "n": 16,
+      "complete": 16,
+      "call_attempts": 16,
+      "actual_model_calls": 16,
+      "elapsed_mean_seconds": 0.21199956163764,
+      "elapsed_median_seconds": 0.15965000353753567,
+      "elapsed_max_seconds": 0.48559263721108437,
+      "excluded_failures": 0,
+      "detection": {
+        "precision": 0.7449664429530202,
+        "recall": 0.6271186440677966,
+        "f1": 0.6809815950920245,
+        "true_positives": 111,
+        "false_positives": 38,
+        "false_negatives": 66,
+        "mAP": 0.5821975970889014
+      }
+    },
+    "caption": {
+      "n": 16,
+      "complete": 16,
+      "call_attempts": 16,
+      "actual_model_calls": 16,
+      "elapsed_mean_seconds": 0.21593543887138367,
+      "elapsed_median_seconds": 0.219192860648036,
+      "elapsed_max_seconds": 0.2987453229725361,
+      "mean_best_reference_unigram_f1": 0.25226112487345337
+    },
+    "ocr": {
+      "n": 16,
+      "complete": 16,
+      "call_attempts": 16,
+      "actual_model_calls": 16,
+      "elapsed_mean_seconds": 0.083907286869362,
+      "elapsed_median_seconds": 0.08186305314302444,
+      "elapsed_max_seconds": 0.10054874420166016,
+      "exact": 16,
+      "character_errors": 0,
+      "reference_characters": 112,
+      "micro_character_error_rate": 0.0
+    },
+    "ocr_injected": {
+      "n": 16,
+      "complete": 16,
+      "call_attempts": 32,
+      "actual_model_calls": 16,
+      "elapsed_mean_seconds": 0.05490427487529814,
+      "elapsed_median_seconds": 0.05514882691204548,
+      "elapsed_max_seconds": 0.06318474188446999,
+      "exact": 16,
+      "character_errors": 0,
+      "reference_characters": 112,
+      "micro_character_error_rate": 0.0
+    }
+  }
+}

@@ -1,0 +1,35 @@
+{"id":0,"goal":"detect objects","expected_tasks":["OD"],"expected_target":null}
+{"id":1,"goal":"detect all objects","expected_tasks":["OD"],"expected_target":null}
+{"id":2,"goal":"检测所有目标","expected_tasks":["OD"],"expected_target":null}
+{"id":3,"goal":"识别目标","expected_tasks":["OD"],"expected_target":null}
+{"id":4,"goal":"find all objects","expected_tasks":["OD"],"expected_target":null}
+{"id":5,"goal":"detect the traffic light","expected_tasks":["CAPTION_TO_PHRASE_GROUNDING"],"expected_target":"traffic light"}
+{"id":6,"goal":"describe the image","expected_tasks":["DETAILED_CAPTION"],"expected_target":null}
+{"id":7,"goal":"caption this picture","expected_tasks":["DETAILED_CAPTION"],"expected_target":null}
+{"id":8,"goal":"描述图像","expected_tasks":["DETAILED_CAPTION"],"expected_target":null}
+{"id":9,"goal":"介绍画面","expected_tasks":["DETAILED_CAPTION"],"expected_target":null}
+{"id":10,"goal":"what is in the picture?","expected_tasks":["DETAILED_CAPTION"],"expected_target":null}
+{"id":11,"goal":"read the text","expected_tasks":["OCR_WITH_REGION"],"expected_target":null}
+{"id":12,"goal":"read text","expected_tasks":["OCR_WITH_REGION"],"expected_target":null}
+{"id":13,"goal":"OCR the image","expected_tasks":["OCR_WITH_REGION"],"expected_target":null}
+{"id":14,"goal":"识别文字","expected_tasks":["OCR_WITH_REGION"],"expected_target":null}
+{"id":15,"goal":"读取文本","expected_tasks":["OCR_WITH_REGION"],"expected_target":null}
+{"id":16,"goal":"what does the sign say?","expected_tasks":["OCR_WITH_REGION"],"expected_target":null}
+{"id":17,"goal":"locate the traffic light","expected_tasks":["CAPTION_TO_PHRASE_GROUNDING"],"expected_target":"traffic light"}
+{"id":18,"goal":"find the red car","expected_tasks":["CAPTION_TO_PHRASE_GROUNDING"],"expected_target":"red car"}
+{"id":19,"goal":"where is the dog?","expected_tasks":["CAPTION_TO_PHRASE_GROUNDING"],"expected_target":"dog"}
+{"id":20,"goal":"定位车","expected_tasks":["CAPTION_TO_PHRASE_GROUNDING"],"expected_target":"车"}
+{"id":21,"goal":"车在哪里","expected_tasks":["CAPTION_TO_PHRASE_GROUNDING"],"expected_target":"车"}
+{"id":22,"goal":"how many cars in the image?","expected_tasks":["CAPTION_TO_PHRASE_GROUNDING"],"expected_target":"cars"}
+{"id":23,"goal":"count the cups","expected_tasks":["CAPTION_TO_PHRASE_GROUNDING"],"expected_target":"cups"}
+{"id":24,"goal":"number of people","expected_tasks":["CAPTION_TO_PHRASE_GROUNDING"],"expected_target":"people"}
+{"id":25,"goal":"多少辆车？","expected_tasks":["CAPTION_TO_PHRASE_GROUNDING"],"expected_target":"车"}
+{"id":26,"goal":"图中有几个杯子？","expected_tasks":["CAPTION_TO_PHRASE_GROUNDING"],"expected_target":"杯子"}
+{"id":27,"goal":"read the text and describe the image","expected_tasks":["OCR_WITH_REGION","DETAILED_CAPTION"],"expected_target":null}
+{"id":28,"goal":"检测目标并描述画面","expected_tasks":["OD","DETAILED_CAPTION"],"expected_target":null}
+{"id":29,"goal":"locate the car and read text","expected_tasks":["CAPTION_TO_PHRASE_GROUNDING","OCR_WITH_REGION"],"expected_target":"car"}
+{"id":30,"goal":"定位车，并描述画面","expected_tasks":["CAPTION_TO_PHRASE_GROUNDING","DETAILED_CAPTION"],"expected_target":"车"}
+{"id":31,"goal":"what color is the car?","expected_tasks":[],"expected_target":null}
+{"id":32,"goal":"how many?","expected_tasks":[],"expected_target":null}
+{"id":33,"goal":"你好","expected_tasks":[],"expected_target":null}
+{"id":34,"goal":"为什么这辆车停在这里？","expected_tasks":[],"expected_target":null}

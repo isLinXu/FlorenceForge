@@ -1,0 +1,64 @@
+{"adapter": [1, 0, 3], "base": [1, 0, 3], "id": 724, "kind": "detect"}
+{"adapter": [3, 0, 1], "base": [3, 0, 1], "id": 10363, "kind": "detect"}
+{"adapter": [1, 0, 2], "base": [1, 0, 2], "id": 19042, "kind": "detect"}
+{"adapter": [9, 2, 4], "base": [9, 2, 4], "id": 26204, "kind": "detect"}
+{"adapter": [5, 3, 1], "base": [4, 3, 2], "id": 43737, "kind": "detect"}
+{"adapter": [9, 1, 3], "base": [9, 0, 3], "id": 45596, "kind": "detect"}
+{"adapter": [15, 11, 22], "base": [15, 11, 22], "id": 67616, "kind": "detect"}
+{"adapter": [4, 0, 1], "base": [4, 0, 1], "id": 76417, "kind": "detect"}
+{"adapter": [4, 1, 3], "base": [4, 1, 3], "id": 84492, "kind": "detect"}
+{"adapter": [6, 0, 1], "base": [6, 0, 1], "id": 119911, "kind": "detect"}
+{"adapter": [12, 14, 7], "base": [12, 10, 7], "id": 138639, "kind": "detect"}
+{"adapter": [11, 5, 5], "base": [10, 5, 6], "id": 148508, "kind": "detect"}
+{"adapter": [2, 0, 1], "base": [2, 0, 1], "id": 151962, "kind": "detect"}
+{"adapter": [15, 4, 5], "base": [14, 4, 6], "id": 157756, "kind": "detect"}
+{"adapter": [2, 0, 0], "base": [2, 0, 0], "id": 166664, "kind": "detect"}
+{"adapter": [15, 4, 4], "base": [15, 2, 4], "id": 169169, "kind": "detect"}
+{"adapter": [0.22727272727272727], "base": [0.2], "id": 724, "kind": "caption"}
+{"adapter": [0.36363636363636365], "base": [0.3333333333333333], "id": 10363, "kind": "caption"}
+{"adapter": [0.32558139534883723], "base": [0.32558139534883723], "id": 19042, "kind": "caption"}
+{"adapter": [0.1276595744680851], "base": [0.1276595744680851], "id": 26204, "kind": "caption"}
+{"adapter": [0.19047619047619047], "base": [0.19047619047619047], "id": 43737, "kind": "caption"}
+{"adapter": [0.1276595744680851], "base": [0.13333333333333333], "id": 45596, "kind": "caption"}
+{"adapter": [0.1875], "base": [0.1875], "id": 67616, "kind": "caption"}
+{"adapter": [0.3], "base": [0.3], "id": 76417, "kind": "caption"}
+{"adapter": [0.22641509433962265], "base": [0.19607843137254902], "id": 84492, "kind": "caption"}
+{"adapter": [0.1917808219178082], "base": [0.19718309859154928], "id": 119911, "kind": "caption"}
+{"adapter": [0.1724137931034483], "base": [0.23076923076923078], "id": 138639, "kind": "caption"}
+{"adapter": [0.24390243902439024], "base": [0.2857142857142857], "id": 148508, "kind": "caption"}
+{"adapter": [0.23076923076923078], "base": [0.3333333333333333], "id": 151962, "kind": "caption"}
+{"adapter": [0.3], "base": [0.3], "id": 157756, "kind": "caption"}
+{"adapter": [0.3673469387755102], "base": [0.3673469387755102], "id": 166664, "kind": "caption"}
+{"adapter": [0.32786885245901637], "base": [0.32786885245901637], "id": 169169, "kind": "caption"}
+{"adapter": [0, 3], "base": [0, 3], "id": 31798, "kind": "normal"}
+{"adapter": [1, 0], "base": [1, 0], "id": 36968, "kind": "normal"}
+{"adapter": [5, 0], "base": [5, 0], "id": 39475, "kind": "normal"}
+{"adapter": [1, 0], "base": [1, 0], "id": 43232, "kind": "normal"}
+{"adapter": [1, 1], "base": [1, 1], "id": 49738, "kind": "normal"}
+{"adapter": [1, 0], "base": [1, 0], "id": 65515, "kind": "normal"}
+{"adapter": [1, 0], "base": [1, 0], "id": 119006, "kind": "normal"}
+{"adapter": [4, 1], "base": [4, 1], "id": 128020, "kind": "normal"}
+{"adapter": [1, 1], "base": [1, 1], "id": 128715, "kind": "normal"}
+{"adapter": [1, 1], "base": [1, 1], "id": 143091, "kind": "normal"}
+{"adapter": [2, 0], "base": [2, 0], "id": 144620, "kind": "normal"}
+{"adapter": [0, 4], "base": [0, 4], "id": 149774, "kind": "normal"}
+{"adapter": [3, 0], "base": [3, 0], "id": 157700, "kind": "normal"}
+{"adapter": [1, 0], "base": [1, 0], "id": 192862, "kind": "normal"}
+{"adapter": [4, 0], "base": [4, 0], "id": 220527, "kind": "normal"}
+{"adapter": [2, 1], "base": [2, 1], "id": 223139, "kind": "normal"}
+{"adapter": [1, 0], "base": [1, 0], "id": 228671, "kind": "normal"}
+{"adapter": [1, 2], "base": [1, 2], "id": 257807, "kind": "normal"}
+{"adapter": [1, 1], "base": [1, 1], "id": 361136, "kind": "normal"}
+{"adapter": [1, 0], "base": [1, 0], "id": 363410, "kind": "normal"}
+{"adapter": [1, 0], "base": [1, 0], "id": 386400, "kind": "normal"}
+{"adapter": [1, 0], "base": [1, 0], "id": 398407, "kind": "normal"}
+{"adapter": [2, 3], "base": [2, 3], "id": 419037, "kind": "normal"}
+{"adapter": [0, 1], "base": [0, 1], "id": 422992, "kind": "normal"}
+{"adapter": [3, 2], "base": [3, 2], "id": 442654, "kind": "normal"}
+{"adapter": [2, 0], "base": [2, 0], "id": 465195, "kind": "normal"}
+{"adapter": [1, 0], "base": [1, 0], "id": 488073, "kind": "normal"}
+{"adapter": [4, 0], "base": [4, 0], "id": 499446, "kind": "normal"}
+{"adapter": [1, 2], "base": [1, 2], "id": 508836, "kind": "normal"}
+{"adapter": [7, 2], "base": [7, 2], "id": 514340, "kind": "normal"}
+{"adapter": [1, 0], "base": [1, 0], "id": 516799, "kind": "normal"}
+{"adapter": [2, 2], "base": [2, 2], "id": 538250, "kind": "normal"}

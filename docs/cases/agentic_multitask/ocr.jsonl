@@ -1,0 +1,16 @@
+{"id": 0, "image": "ocr_images/00.png", "image_sha256": "804f520d7a93914851bc47376c90e85a3813d0701f925e77d6ce58ddc2966077", "reference": "STOP 25"}
+{"id": 1, "image": "ocr_images/01.png", "image_sha256": "0f2ba5da1db4dff47cbec277bdb8afa9ea3c92e166c7c3179e5269e6292d8762", "reference": "EXIT 12"}
+{"id": 2, "image": "ocr_images/02.png", "image_sha256": "4b37dff687af4cb26c0758b2696ae0f78d3dee7a064c64362af3d66f580bcc9e", "reference": "CAFE OPEN"}
+{"id": 3, "image": "ocr_images/03.png", "image_sha256": "478e4cc34ad7d0047534304ff6a20b797dc79fbb67ef518ede9bcd6444759d80", "reference": "ROOM 315"}
+{"id": 4, "image": "ocr_images/04.png", "image_sha256": "d2a836b0829df1f6a8ca626d25af9f0a76fde0eef99f3d7f391c7604beb47869", "reference": "PARKING 8"}
+{"id": 5, "image": "ocr_images/05.png", "image_sha256": "a8e19ed01083189152acbd8a3035d05876b8b55e6151d867f1af4b6dca25ee46", "reference": "BUS 42"}
+{"id": 6, "image": "ocr_images/06.png", "image_sha256": "51a314f400e3faf37ce7b561945454a866bdb4f9c22956764f22412962225599", "reference": "SALE 50"}
+{"id": 7, "image": "ocr_images/07.png", "image_sha256": "24850accb4f3d21c51ff2d257f1c7f6e22413c2dcd315e6a0819c61fdec31c05", "reference": "NORTH 7"}
+{"id": 8, "image": "ocr_images/08.png", "image_sha256": "a8bd84809886bee0bd8f455d207e0f9ed56105a99f102bf4e1d1e38b2b7d31da", "reference": "GATE 4"}
+{"id": 9, "image": "ocr_images/09.png", "image_sha256": "dadcaf90db325d02636a6410631f199965fd4d1fe052312708b51e282a7a84a7", "reference": "HELLO WORLD"}
+{"id": 10, "image": "ocr_images/10.png", "image_sha256": "b10a8eea6faed5fa6a96b1a88989f36d6c2ec0d8b9a5b97039c814656736515f", "reference": "OPEN 9 TO 5"}
+{"id": 11, "image": "ocr_images/11.png", "image_sha256": "77f1bdc2950a3daaa61c2e58c6157a2e81d86c8e88bd61cb5deba8612ba30142", "reference": "NO ENTRY"}
+{"id": 12, "image": "ocr_images/12.png", "image_sha256": "0b5dc1fce37a85089887e25c41899c2dbf03fe228fcd34496e402f3f757efbf7", "reference": "ROAD 66"}
+{"id": 13, "image": "ocr_images/13.png", "image_sha256": "e01a54833f5acfc7f8488f01274d53f4f4db8ffd471cde99102b7bd83de193da", "reference": "SPEED 30"}
+{"id": 14, "image": "ocr_images/14.png", "image_sha256": "6891003d555aab633c45ca6a1fd12a2594e84095920360034608ea2b5c53ecc9", "reference": "HOTEL 123"}
+{"id": 15, "image": "ocr_images/15.png", "image_sha256": "2a6139470b1609fd5b3500ea6b507a7fcbcf3eb1119ca9c52e2229fda4fa8062", "reference": "PLATFORM 2"}

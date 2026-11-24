@@ -1,0 +1,119 @@
+{
+  "image_sha256": "173a86fef1dbf7dd4c91dbc6ed7f1df26fdfdc398681aa04e558ee165f3ea326",
+  "model_sha256": "58757d657ff44051314c8030b68e04cb1bb618ca9a4885418f111f6fb708185a",
+  "cases": [
+    {
+      "case": "ground",
+      "task": "CAPTION_TO_PHRASE_GROUNDING",
+      "text_input": "traffic light",
+      "raw_prompt": "<CAPTION_TO_PHRASE_GROUNDING>traffic light",
+      "encoded_text": "<s>Locate the phrases in the caption: traffic light</s>",
+      "input_ids": [
+        0,
+        574,
+        22486,
+        5,
+        22810,
+        11,
+        5,
+        3747,
+        35,
+        1703,
+        1109,
+        2
+      ],
+      "output": "</s><s>traffic light<loc_170><loc_366><loc_199><loc_445></s>"
+    },
+    {
+      "case": "region_match",
+      "task": "REGION_TO_DESCRIPTION",
+      "text_input": "<loc_170><loc_366><loc_199><loc_445>",
+      "raw_prompt": "<REGION_TO_DESCRIPTION><loc_170><loc_366><loc_199><loc_445>",
+      "encoded_text": "<s>What does the region <loc_170><loc_366><loc_199><loc_445> describe?</s>",
+      "input_ids": [
+        0,
+        2264,
+        473,
+        5,
+        976,
+        1437,
+        50439,
+        50635,
+        50468,
+        50714,
+        6190,
+        116,
+        2
+      ],
+      "output": "</s><s>traffic light<loc_170><loc_366><loc_199><loc_445></s>"
+    },
+    {
+      "case": "region_other",
+      "task": "REGION_TO_DESCRIPTION",
+      "text_input": "<loc_500><loc_500><loc_900><loc_900>",
+      "raw_prompt": "<REGION_TO_DESCRIPTION><loc_500><loc_500><loc_900><loc_900>",
+      "encoded_text": "<s>What does the region <loc_500><loc_500><loc_900><loc_900> describe?</s>",
+      "input_ids": [
+        0,
+        2264,
+        473,
+        5,
+        976,
+        1437,
+        50769,
+        50769,
+        51169,
+        51169,
+        6190,
+        116,
+        2
+      ],
+      "output": "</s><s>car<loc_500><loc_500><loc_900><loc_900></s>"
+    },
+    {
+      "case": "category_match",
+      "task": "REGION_TO_CATEGORY",
+      "text_input": "<loc_170><loc_366><loc_199><loc_445>",
+      "raw_prompt": "<REGION_TO_CATEGORY><loc_170><loc_366><loc_199><loc_445>",
+      "encoded_text": "<s>What is the region <loc_170><loc_366><loc_199><loc_445>?</s>",
+      "input_ids": [
+        0,
+        2264,
+        16,
+        5,
+        976,
+        1437,
+        50439,
+        50635,
+        50468,
+        50714,
+        116,
+        2
+      ],
+      "output": "</s><s>traffic light<loc_170><loc_366><loc_199><loc_445></s>"
+    },
+    {
+      "case": "caption",
+      "task": "DETAILED_CAPTION",
+      "text_input": null,
+      "raw_prompt": "<DETAILED_CAPTION>",
+      "encoded_text": "<s>Describe in detail what is shown in the image.</s>",
+      "input_ids": [
+        0,
+        47066,
+        21700,
+        11,
+        4617,
+        99,
+        16,
+        2343,
+        11,
+        5,
+        2274,
+        4,
+        2
+      ],
+      "output": "</s><s>In this image I can see few vehicles on the road. I can also see few people walking on the sidewalk. Here I can a pole and a board. In the background I can few trees, buildings and the sky.</s>"
+    }
+  ]
+}

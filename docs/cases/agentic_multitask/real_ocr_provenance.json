@@ -1,0 +1,9 @@
+{
+  "source": "COCO-Text V2.0 validation; https://bgshih.github.io/cocotext/",
+  "annotation_archive_sha256": "1444893ce7dbcd8419b2ec9be6beb0dba9cf8a43bf36cab4293d5ba6cecb7fb1",
+  "selection": "seed 92117, randomly ordered COCO-Text val images with 1-5 annotations, all legible English and nonempty transcription, matching local COCO 2017 images, excluding earlier project cohort hashes.",
+  "size": 32,
+  "manifest_sha256": "8bc05fdd29f538e0d70019426f744fc522c0740aea21b661b51798f0d9d5d971",
+  "license": "COCO-Text annotations CC BY 4.0; images retain their original COCO image licenses.",
+  "pretraining_exposure": "unknown"
+}

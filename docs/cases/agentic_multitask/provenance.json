@@ -1,0 +1,12 @@
+{
+  "model": "microsoft/Florence-2-base-ft",
+  "model_provenance": "../coco_traffic_lights/provenance.json",
+  "sampling": "COCO 2017 val existing project holdout: 16 positive and 16 negative traffic-light images, each sorted by ID; other COCO tasks use first 16 by ID. These samples have previously been evaluated.",
+  "ocr": "16 generated clean English text images; DejaVu Sans 42, black on white; not representative of real-world OCR.",
+  "ocr_font_sha256": "ae7b7855e115a5966d8b1b3f80f254ccc117ec86f9965e202ee2940453837280",
+  "coco_instance_sha256": "e8c7f7908f1d7278341fae127d0da654f102f11bd7b21d8aeefa635b8c810b6f",
+  "coco_caption_sha256": "afe3b30e403dd7f228e2373023abbd60042a6e10ec6874d3652df034d289ebb9",
+  "coco_manifest_sha256": "b05b467d196626e8b8bad30a10d45046aadeece3662cf1bf90c42055b1e802a6",
+  "ocr_manifest_sha256": "8ed8da0d1eeb749a40994da19027dacbe5634d65a1dbcdb5ecb4be7c3dff08c8",
+  "routes_sha256": "c1d68b4447e50cc6d2510129f4ff2ac81960de15dbcbb148bdb976b371c095b3"
+}

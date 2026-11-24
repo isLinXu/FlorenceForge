@@ -1,0 +1,9 @@
+{
+  "source": "GQA testdev_balanced_questions.json, local questions1.2.zip",
+  "zip_sha256": "cffe92775624693799d70c15db631d4373e4d09b44153e1757ccf1d5fb3fc623",
+  "seed": 813711,
+  "questions": 100,
+  "selection": "Uniform pseudorandom ID order; exclude questions mentioning counting, OCR, transcription, or explicit whole-scene captioning. Remaining VQA answers require semantic reasoning not supported by the present agent.",
+  "limitation": "GQA visual reasoning questions are a benchmark distribution, not necessarily real user requests. This is an abstention-only test, not an overall routing benchmark.",
+  "manifest_sha256": "e56ff10439aabc9adc75616e6b2c5be376efa9e24f7361ca42f4b6a5f90c7ccc"
+}

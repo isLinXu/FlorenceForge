@@ -1,0 +1,7 @@
+{
+  "source": "COCO-Text V2.0 validation subset, selection in real_ocr_provenance.json; fixed before inference.",
+  "metric": "Normalize each recognized and reference word to uppercase letters and digits; compare token multisets ignoring reading order, location, punctuation and case. Report exact word precision, recall and per-image exact word-set match. Ignore neither missing nor extra words.",
+  "runs": "For each same image run normal OCR_WITH_REGION and separately inject an immediate synthetic exception into OCR_WITH_REGION and use the agent's OCR fallback. Greedy max_new_tokens=128, bfloat16, GPU warmup.",
+  "latency": "Measured in process, model and image load excluded, injected error returns immediately; no claim about real failure costs.",
+  "limits": "32 images with 1-5 legible English text instances per image; image annotations may be incomplete, 128-token generation may terminate early, source train/val semantics and model pretraining exposure unknown."
+}

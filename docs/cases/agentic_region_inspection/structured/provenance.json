@@ -1,0 +1,14 @@
+{
+  "source_sha256": "b05b467d196626e8b8bad30a10d45046aadeece3662cf1bf90c42055b1e802a6",
+  "records_sha256": "b8280584e0f1ee34dded025d33a58d407e2c7d4cdf6d5ea6db7e64fb7c8aef57",
+  "base_sha256": "58757d657ff44051314c8030b68e04cb1bb618ca9a4885418f111f6fb708185a",
+  "python": "3.12.3",
+  "torch": "2.5.1+cu124",
+  "gpu": "NVIDIA GeForce RTX 4090 D",
+  "target": "traffic light",
+  "max_new_tokens": 128,
+  "num_beams": 1,
+  "crop_fallback": false,
+  "selection": "first 8 positive image IDs from previously used agentic_multitask sample; not independent",
+  "limitations": "single-task smoke test, no human assessment of region descriptions, no claim of recognition accuracy"
+}

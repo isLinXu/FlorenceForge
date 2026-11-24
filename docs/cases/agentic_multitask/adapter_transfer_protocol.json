@@ -1,0 +1,6 @@
+{
+  "purpose": "Explore cross-task effects of loading the traffic-light-only LoRA adapter into Florence-2; do not change routing or tune to these samples.",
+  "design": "Paired comparison on identical archived inputs: 16 COCO generic detection and caption images from agentic_multitask/records.jsonl and 32 COCO-Text scene OCR images from real_ocr_records.jsonl; baseline outputs are saved from previous runs, candidate produced using the same prompts, decoding and framework. Same checkpoint base and adapter fingerprints recorded.",
+  "metrics": "Exact-label IoU >=0.5 OD precision recall F1; best-reference unigram F1 caption; OCR normalized word-multiset precision and recall; count complete and model errors, per-image records. Runtime exploratory, paired runs separated in time; no throughput claim.",
+  "limits": "Traffic-light adapter and samples previously used or examined; COCO or COCO-Text pretraining exposure unknown; base/candidate executed in separate runs; small samples; restricted OCR subset and token limit."
+}

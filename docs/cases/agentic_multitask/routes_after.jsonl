@@ -1,0 +1,35 @@
+{"actual_target": null, "actual_tasks": ["OD"], "correct": true, "expected_target": null, "expected_tasks": ["OD"], "goal": "detect objects", "id": 0}
+{"actual_target": null, "actual_tasks": ["OD"], "correct": true, "expected_target": null, "expected_tasks": ["OD"], "goal": "detect all objects", "id": 1}
+{"actual_target": null, "actual_tasks": ["OD"], "correct": true, "expected_target": null, "expected_tasks": ["OD"], "goal": "\u68c0\u6d4b\u6240\u6709\u76ee\u6807", "id": 2}
+{"actual_target": null, "actual_tasks": ["OD"], "correct": true, "expected_target": null, "expected_tasks": ["OD"], "goal": "\u8bc6\u522b\u76ee\u6807", "id": 3}
+{"actual_target": null, "actual_tasks": ["OD"], "correct": true, "expected_target": null, "expected_tasks": ["OD"], "goal": "find all objects", "id": 4}
+{"actual_target": "traffic light", "actual_tasks": ["CAPTION_TO_PHRASE_GROUNDING"], "correct": true, "expected_target": "traffic light", "expected_tasks": ["CAPTION_TO_PHRASE_GROUNDING"], "goal": "detect the traffic light", "id": 5}
+{"actual_target": null, "actual_tasks": ["DETAILED_CAPTION"], "correct": true, "expected_target": null, "expected_tasks": ["DETAILED_CAPTION"], "goal": "describe the image", "id": 6}
+{"actual_target": null, "actual_tasks": ["DETAILED_CAPTION"], "correct": true, "expected_target": null, "expected_tasks": ["DETAILED_CAPTION"], "goal": "caption this picture", "id": 7}
+{"actual_target": null, "actual_tasks": ["DETAILED_CAPTION"], "correct": true, "expected_target": null, "expected_tasks": ["DETAILED_CAPTION"], "goal": "\u63cf\u8ff0\u56fe\u50cf", "id": 8}
+{"actual_target": null, "actual_tasks": ["DETAILED_CAPTION"], "correct": true, "expected_target": null, "expected_tasks": ["DETAILED_CAPTION"], "goal": "\u4ecb\u7ecd\u753b\u9762", "id": 9}
+{"actual_target": null, "actual_tasks": ["DETAILED_CAPTION"], "correct": true, "expected_target": null, "expected_tasks": ["DETAILED_CAPTION"], "goal": "what is in the picture?", "id": 10}
+{"actual_target": null, "actual_tasks": ["OCR_WITH_REGION"], "correct": true, "expected_target": null, "expected_tasks": ["OCR_WITH_REGION"], "goal": "read the text", "id": 11}
+{"actual_target": null, "actual_tasks": ["OCR_WITH_REGION"], "correct": true, "expected_target": null, "expected_tasks": ["OCR_WITH_REGION"], "goal": "read text", "id": 12}
+{"actual_target": null, "actual_tasks": ["OCR_WITH_REGION"], "correct": true, "expected_target": null, "expected_tasks": ["OCR_WITH_REGION"], "goal": "OCR the image", "id": 13}
+{"actual_target": null, "actual_tasks": ["OCR_WITH_REGION"], "correct": true, "expected_target": null, "expected_tasks": ["OCR_WITH_REGION"], "goal": "\u8bc6\u522b\u6587\u5b57", "id": 14}
+{"actual_target": null, "actual_tasks": ["OCR_WITH_REGION"], "correct": true, "expected_target": null, "expected_tasks": ["OCR_WITH_REGION"], "goal": "\u8bfb\u53d6\u6587\u672c", "id": 15}
+{"actual_target": null, "actual_tasks": ["OCR_WITH_REGION"], "correct": true, "expected_target": null, "expected_tasks": ["OCR_WITH_REGION"], "goal": "what does the sign say?", "id": 16}
+{"actual_target": "traffic light", "actual_tasks": ["CAPTION_TO_PHRASE_GROUNDING"], "correct": true, "expected_target": "traffic light", "expected_tasks": ["CAPTION_TO_PHRASE_GROUNDING"], "goal": "locate the traffic light", "id": 17}
+{"actual_target": "red car", "actual_tasks": ["CAPTION_TO_PHRASE_GROUNDING"], "correct": true, "expected_target": "red car", "expected_tasks": ["CAPTION_TO_PHRASE_GROUNDING"], "goal": "find the red car", "id": 18}
+{"actual_target": "dog", "actual_tasks": ["CAPTION_TO_PHRASE_GROUNDING"], "correct": true, "expected_target": "dog", "expected_tasks": ["CAPTION_TO_PHRASE_GROUNDING"], "goal": "where is the dog?", "id": 19}
+{"actual_target": "\u8f66", "actual_tasks": ["CAPTION_TO_PHRASE_GROUNDING"], "correct": true, "expected_target": "\u8f66", "expected_tasks": ["CAPTION_TO_PHRASE_GROUNDING"], "goal": "\u5b9a\u4f4d\u8f66", "id": 20}
+{"actual_target": "\u8f66", "actual_tasks": ["CAPTION_TO_PHRASE_GROUNDING"], "correct": true, "expected_target": "\u8f66", "expected_tasks": ["CAPTION_TO_PHRASE_GROUNDING"], "goal": "\u8f66\u5728\u54ea\u91cc", "id": 21}
+{"actual_target": "cars", "actual_tasks": ["CAPTION_TO_PHRASE_GROUNDING"], "correct": true, "expected_target": "cars", "expected_tasks": ["CAPTION_TO_PHRASE_GROUNDING"], "goal": "how many cars in the image?", "id": 22}
+{"actual_target": "cups", "actual_tasks": ["CAPTION_TO_PHRASE_GROUNDING"], "correct": true, "expected_target": "cups", "expected_tasks": ["CAPTION_TO_PHRASE_GROUNDING"], "goal": "count the cups", "id": 23}
+{"actual_target": "people", "actual_tasks": ["CAPTION_TO_PHRASE_GROUNDING"], "correct": true, "expected_target": "people", "expected_tasks": ["CAPTION_TO_PHRASE_GROUNDING"], "goal": "number of people", "id": 24}
+{"actual_target": "\u8f66", "actual_tasks": ["CAPTION_TO_PHRASE_GROUNDING"], "correct": true, "expected_target": "\u8f66", "expected_tasks": ["CAPTION_TO_PHRASE_GROUNDING"], "goal": "\u591a\u5c11\u8f86\u8f66\uff1f", "id": 25}
+{"actual_target": "\u676f\u5b50", "actual_tasks": ["CAPTION_TO_PHRASE_GROUNDING"], "correct": true, "expected_target": "\u676f\u5b50", "expected_tasks": ["CAPTION_TO_PHRASE_GROUNDING"], "goal": "\u56fe\u4e2d\u6709\u51e0\u4e2a\u676f\u5b50\uff1f", "id": 26}
+{"actual_target": null, "actual_tasks": ["OCR_WITH_REGION", "DETAILED_CAPTION"], "correct": true, "expected_target": null, "expected_tasks": ["OCR_WITH_REGION", "DETAILED_CAPTION"], "goal": "read the text and describe the image", "id": 27}
+{"actual_target": null, "actual_tasks": ["OD", "DETAILED_CAPTION"], "correct": true, "expected_target": null, "expected_tasks": ["OD", "DETAILED_CAPTION"], "goal": "\u68c0\u6d4b\u76ee\u6807\u5e76\u63cf\u8ff0\u753b\u9762", "id": 28}
+{"actual_target": "car", "actual_tasks": ["CAPTION_TO_PHRASE_GROUNDING", "OCR_WITH_REGION"], "correct": true, "expected_target": "car", "expected_tasks": ["CAPTION_TO_PHRASE_GROUNDING", "OCR_WITH_REGION"], "goal": "locate the car and read text", "id": 29}
+{"actual_target": "\u8f66", "actual_tasks": ["CAPTION_TO_PHRASE_GROUNDING", "DETAILED_CAPTION"], "correct": true, "expected_target": "\u8f66", "expected_tasks": ["CAPTION_TO_PHRASE_GROUNDING", "DETAILED_CAPTION"], "goal": "\u5b9a\u4f4d\u8f66\uff0c\u5e76\u63cf\u8ff0\u753b\u9762", "id": 30}
+{"actual_target": null, "actual_tasks": [], "correct": true, "expected_target": null, "expected_tasks": [], "goal": "what color is the car?", "id": 31}
+{"actual_target": null, "actual_tasks": [], "correct": true, "expected_target": null, "expected_tasks": [], "goal": "how many?", "id": 32}
+{"actual_target": null, "actual_tasks": [], "correct": true, "expected_target": null, "expected_tasks": [], "goal": "\u4f60\u597d", "id": 33}
+{"actual_target": null, "actual_tasks": [], "correct": true, "expected_target": null, "expected_tasks": [], "goal": "\u4e3a\u4ec0\u4e48\u8fd9\u8f86\u8f66\u505c\u5728\u8fd9\u91cc\uff1f", "id": 34}

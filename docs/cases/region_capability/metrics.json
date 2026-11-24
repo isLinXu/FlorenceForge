@@ -1,0 +1,49 @@
+{
+  "protocol_sha256": "a7d3c4e6d18eb4c00e8a83e705f09ccc2ad027edb8fb294aa1fc3e1f40c42848",
+  "records_sha256": "69ceb95451232340eabb3de8b368ba09994954c35a254fa2b5b15b5ea72847e8",
+  "images": 64,
+  "tasks": {
+    "REGION_TO_CATEGORY": {
+      "total_requests": 128,
+      "valid_outputs": 128,
+      "correct": 121,
+      "correct_car": 57,
+      "correct_traffic_light": 64,
+      "both_correct_images": 57,
+      "both_correct_rate_95pct": [
+        0.8125,
+        0.953125
+      ],
+      "different_valid_text_images": 64,
+      "formats": {
+        "structured": 128,
+        "plain": 0,
+        "invalid_structured": 0,
+        "empty": 0,
+        "error": 0,
+        "nontext": 0
+      }
+    },
+    "REGION_TO_DESCRIPTION": {
+      "total_requests": 128,
+      "valid_outputs": 128,
+      "correct": 121,
+      "correct_car": 57,
+      "correct_traffic_light": 64,
+      "both_correct_images": 57,
+      "both_correct_rate_95pct": [
+        0.8125,
+        0.953125
+      ],
+      "different_valid_text_images": 64,
+      "formats": {
+        "structured": 128,
+        "plain": 0,
+        "invalid_structured": 0,
+        "empty": 0,
+        "error": 0,
+        "nontext": 0
+      }
+    }
+  }
+}

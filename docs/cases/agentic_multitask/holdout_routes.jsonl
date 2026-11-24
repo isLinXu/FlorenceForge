@@ -1,0 +1,40 @@
+{"id":0,"goal":"find all the objects","expected_tasks":["OD"],"expected_target":null}
+{"id":1,"goal":"find all objects in the image","expected_tasks":["OD"],"expected_target":null}
+{"id":2,"goal":"show all objects","expected_tasks":["OD"],"expected_target":null}
+{"id":3,"goal":"detect the red car","expected_tasks":["CAPTION_TO_PHRASE_GROUNDING"],"expected_target":"red car"}
+{"id":4,"goal":"detect the cup in the photo","expected_tasks":["CAPTION_TO_PHRASE_GROUNDING"],"expected_target":"cup"}
+{"id":5,"goal":"detect all the cars","expected_tasks":["CAPTION_TO_PHRASE_GROUNDING"],"expected_target":"cars"}
+{"id":6,"goal":"what is in this image?","expected_tasks":["DETAILED_CAPTION"],"expected_target":null}
+{"id":7,"goal":"what is shown in the picture?","expected_tasks":["DETAILED_CAPTION"],"expected_target":null}
+{"id":8,"goal":"describe the photo","expected_tasks":["DETAILED_CAPTION"],"expected_target":null}
+{"id":9,"goal":"这幅图是什么？","expected_tasks":["DETAILED_CAPTION"],"expected_target":null}
+{"id":10,"goal":"what color is the car?","expected_tasks":[],"expected_target":null}
+{"id":11,"goal":"what is the man doing?","expected_tasks":[],"expected_target":null}
+{"id":12,"goal":"what does the poster say?","expected_tasks":["OCR_WITH_REGION"],"expected_target":null}
+{"id":13,"goal":"what does the label say?","expected_tasks":["OCR_WITH_REGION"],"expected_target":null}
+{"id":14,"goal":"read the sign","expected_tasks":["OCR_WITH_REGION"],"expected_target":null}
+{"id":15,"goal":"transcribe the writing","expected_tasks":["OCR_WITH_REGION"],"expected_target":null}
+{"id":16,"goal":"图片里的字是什么","expected_tasks":["OCR_WITH_REGION"],"expected_target":null}
+{"id":17,"goal":"what is the sign made of?","expected_tasks":[],"expected_target":null}
+{"id":18,"goal":"狗在哪里？","expected_tasks":["CAPTION_TO_PHRASE_GROUNDING"],"expected_target":"狗"}
+{"id":19,"goal":"杯子在哪","expected_tasks":["CAPTION_TO_PHRASE_GROUNDING"],"expected_target":"杯子"}
+{"id":20,"goal":"交通灯的位置在哪里","expected_tasks":["CAPTION_TO_PHRASE_GROUNDING"],"expected_target":"交通灯"}
+{"id":21,"goal":"where is the bicycle?","expected_tasks":["CAPTION_TO_PHRASE_GROUNDING"],"expected_target":"bicycle"}
+{"id":22,"goal":"locate the yellow bus","expected_tasks":["CAPTION_TO_PHRASE_GROUNDING"],"expected_target":"yellow bus"}
+{"id":23,"goal":"find the person","expected_tasks":["CAPTION_TO_PHRASE_GROUNDING"],"expected_target":"person"}
+{"id":24,"goal":"how many dogs are in the picture?","expected_tasks":["CAPTION_TO_PHRASE_GROUNDING"],"expected_target":"dogs"}
+{"id":25,"goal":"count the traffic lights","expected_tasks":["CAPTION_TO_PHRASE_GROUNDING"],"expected_target":"traffic lights"}
+{"id":26,"goal":"多少只猫？","expected_tasks":["CAPTION_TO_PHRASE_GROUNDING"],"expected_target":"猫"}
+{"id":27,"goal":"有几个行人？","expected_tasks":["CAPTION_TO_PHRASE_GROUNDING"],"expected_target":"行人"}
+{"id":28,"goal":"how many?","expected_tasks":[],"expected_target":null}
+{"id":29,"goal":"在哪里？","expected_tasks":[],"expected_target":null}
+{"id":30,"goal":"read the text and describe the photo","expected_tasks":["OCR_WITH_REGION","DETAILED_CAPTION"],"expected_target":null}
+{"id":31,"goal":"detect objects and read text","expected_tasks":["OD","OCR_WITH_REGION"],"expected_target":null}
+{"id":32,"goal":"find the cup and describe the scene","expected_tasks":["CAPTION_TO_PHRASE_GROUNDING","DETAILED_CAPTION"],"expected_target":"cup"}
+{"id":33,"goal":"定位行人并读取文本","expected_tasks":["CAPTION_TO_PHRASE_GROUNDING","OCR_WITH_REGION"],"expected_target":"行人"}
+{"id":34,"goal":"hello there","expected_tasks":[],"expected_target":null}
+{"id":35,"goal":"is the traffic light red?","expected_tasks":[],"expected_target":null}
+{"id":36,"goal":"why is the car here?","expected_tasks":[],"expected_target":null}
+{"id":37,"goal":"compare the two objects","expected_tasks":[],"expected_target":null}
+{"id":38,"goal":"请预测未来的交通情况","expected_tasks":[],"expected_target":null}
+{"id":39,"goal":"what time is it?","expected_tasks":[],"expected_target":null}

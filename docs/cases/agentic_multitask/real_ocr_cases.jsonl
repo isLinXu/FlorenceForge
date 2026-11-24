@@ -1,0 +1,64 @@
+{"id": 31798, "kind": "normal", "matched": 0, "predicted_tokens": {"RITTER": 1, "TLOAN": 1, "WEBBOULK": 1}, "reference_tokens": {"MANUL": 1, "RILLER": 1, "WIOBAUOLK": 1}}
+{"id": 36968, "kind": "normal", "matched": 1, "predicted_tokens": {"409": 1}, "reference_tokens": {"409": 1}}
+{"id": 39475, "kind": "normal", "matched": 5, "predicted_tokens": {"BLVD": 1, "EXIT": 1, "GORDON": 1, "JEFF": 1, "NEXT": 1}, "reference_tokens": {"BLVD": 1, "EXIT": 1, "GORDON": 1, "JEFF": 1, "NEXT": 1}}
+{"id": 43232, "kind": "normal", "matched": 1, "predicted_tokens": {"2": 1}, "reference_tokens": {"2": 1}}
+{"id": 49738, "kind": "normal", "matched": 1, "predicted_tokens": {"LG": 1, "VERIZON": 1}, "reference_tokens": {"LG": 1, "VONTZON": 1}}
+{"id": 65515, "kind": "normal", "matched": 1, "predicted_tokens": {"HOLLYWOOD": 1}, "reference_tokens": {"HOLLYWOOD": 1}}
+{"id": 119006, "kind": "normal", "matched": 1, "predicted_tokens": {"2": 1}, "reference_tokens": {"2": 1}}
+{"id": 128020, "kind": "normal", "matched": 4, "predicted_tokens": {"DO": 1, "FEED": 1, "NOT": 1, "THE": 1, "WATERSONI": 1}, "reference_tokens": {"DO": 1, "FEED": 1, "NOT": 1, "THE": 1, "WATERFOWL": 1}}
+{"id": 128715, "kind": "normal", "matched": 1, "predicted_tokens": {"FIR": 1, "WEST": 1}, "reference_tokens": {"EAR": 1, "WEST": 1}}
+{"id": 143091, "kind": "normal", "matched": 1, "predicted_tokens": {"LTE": 1}, "reference_tokens": {"LTE": 2}}
+{"id": 144620, "kind": "normal", "matched": 2, "predicted_tokens": {"LOVE": 1, "STORY": 1}, "reference_tokens": {"LOVE": 1, "STORY": 1}}
+{"id": 149774, "kind": "normal", "matched": 0, "predicted_tokens": {"COMPETATIVE": 1, "PROTENNISAGAG": 1, "SANGILLO": 1, "SPIRI": 1}, "reference_tokens": {"OCOMPETITIVO": 1, "PROTENNISXOXO": 1, "SNNGLILIO": 1, "SPIRIT": 1}}
+{"id": 157700, "kind": "normal", "matched": 3, "predicted_tokens": {"BY": 1, "FISHTAIL": 1, "PHOTO": 1}, "reference_tokens": {"BY": 1, "FISHTAIL": 1, "PHOTO": 1}}
+{"id": 192862, "kind": "normal", "matched": 1, "predicted_tokens": {"HORNBEAM": 1}, "reference_tokens": {"HORNBEAM": 1}}
+{"id": 220527, "kind": "normal", "matched": 4, "predicted_tokens": {"GOSSOPS": 1, "GREEN": 1, "PADDOCKHURST": 1, "ROAD": 1}, "reference_tokens": {"GOSSOPS": 1, "GREEN": 1, "PADDOCKHURST": 1, "ROAD": 1}}
+{"id": 223139, "kind": "normal", "matched": 2, "predicted_tokens": {"LUCA": 1, "MORTELLARO": 1}, "reference_tokens": {"D": 1, "LUCA": 1, "MORTELLARO": 1}}
+{"id": 228671, "kind": "normal", "matched": 1, "predicted_tokens": {"RA": 1}, "reference_tokens": {"RA": 1}}
+{"id": 257807, "kind": "normal", "matched": 1, "predicted_tokens": {"P": 1}, "reference_tokens": {"A": 2, "P": 1}}
+{"id": 361136, "kind": "normal", "matched": 1, "predicted_tokens": {"ZARA": 2}, "reference_tokens": {"VARA": 1, "ZARA": 1}}
+{"id": 363410, "kind": "normal", "matched": 1, "predicted_tokens": {"MEATLOAE": 1}, "reference_tokens": {"MEATLOAE": 1}}
+{"id": 386400, "kind": "normal", "matched": 1, "predicted_tokens": {"STOP": 1}, "reference_tokens": {"STOP": 1}}
+{"id": 398407, "kind": "normal", "matched": 1, "predicted_tokens": {"STOP": 1}, "reference_tokens": {"STOP": 1}}
+{"id": 419037, "kind": "normal", "matched": 2, "predicted_tokens": {"25": 2, "UICA": 1}, "reference_tokens": {"11": 1, "25": 2, "ADIDAS": 1, "UCA": 1}}
+{"id": 422992, "kind": "normal", "matched": 0, "predicted_tokens": {"SLAZENGER": 1}, "reference_tokens": {"SLAZENQER": 1}}
+{"id": 442654, "kind": "normal", "matched": 3, "predicted_tokens": {"3": 1, "ONE": 1, "STOP": 1, "WAY": 2}, "reference_tokens": {"4": 1, "ONE": 1, "STOP": 1, "WAR": 1, "WAY": 1}}
+{"id": 465195, "kind": "normal", "matched": 2, "predicted_tokens": {"FROST": 1, "HEAVES": 1}, "reference_tokens": {"FROST": 1, "HEAVES": 1}}
+{"id": 488073, "kind": "normal", "matched": 1, "predicted_tokens": {"20": 1}, "reference_tokens": {"20": 1}}
+{"id": 499446, "kind": "normal", "matched": 4, "predicted_tokens": {"ANY": 1, "NO": 1, "PARKING": 1, "TIME": 1}, "reference_tokens": {"ANY": 1, "NO": 1, "PARKING": 1, "TIME": 1}}
+{"id": 508836, "kind": "normal", "matched": 1, "predicted_tokens": {"R": 1, "S": 2}, "reference_tokens": {"S": 1, "T": 1, "W": 1}}
+{"id": 514340, "kind": "normal", "matched": 7, "predicted_tokens": {"ITA": 1, "LTA": 1, "ORG": 2, "UK": 2, "WWW": 2}, "reference_tokens": {"B": 1, "LTA": 2, "ORG": 2, "UK": 2, "WWW": 2}}
+{"id": 516799, "kind": "normal", "matched": 1, "predicted_tokens": {"PPK": 1}, "reference_tokens": {"PPK": 1}}
+{"id": 538250, "kind": "normal", "matched": 2, "predicted_tokens": {"169": 1, "MARIOK": 1, "PINCH": 1, "TRAM": 1}, "reference_tokens": {"159": 1, "MARTON": 1, "PINCH": 1, "TRAM": 1}}
+{"id": 31798, "kind": "injected", "matched": 0, "predicted_tokens": {"RITTER": 1, "TLOAN": 1, "WEBBOVL": 1}, "reference_tokens": {"MANUL": 1, "RILLER": 1, "WIOBAUOLK": 1}}
+{"id": 36968, "kind": "injected", "matched": 1, "predicted_tokens": {"409": 1}, "reference_tokens": {"409": 1}}
+{"id": 39475, "kind": "injected", "matched": 3, "predicted_tokens": {"BLVD": 1, "EXITJEFF": 1, "GORDON": 1, "NEXT": 1}, "reference_tokens": {"BLVD": 1, "EXIT": 1, "GORDON": 1, "JEFF": 1, "NEXT": 1}}
+{"id": 43232, "kind": "injected", "matched": 1, "predicted_tokens": {"2": 1}, "reference_tokens": {"2": 1}}
+{"id": 49738, "kind": "injected", "matched": 0, "predicted_tokens": {"LGVERIZON": 1}, "reference_tokens": {"LG": 1, "VONTZON": 1}}
+{"id": 65515, "kind": "injected", "matched": 1, "predicted_tokens": {"HOLLYWOOD": 1}, "reference_tokens": {"HOLLYWOOD": 1}}
+{"id": 119006, "kind": "injected", "matched": 1, "predicted_tokens": {"2": 1}, "reference_tokens": {"2": 1}}
+{"id": 128020, "kind": "injected", "matched": 2, "predicted_tokens": {"DO": 1, "FEEDTHE": 1, "NOT": 1, "WATERSONI": 1}, "reference_tokens": {"DO": 1, "FEED": 1, "NOT": 1, "THE": 1, "WATERFOWL": 1}}
+{"id": 128715, "kind": "injected", "matched": 1, "predicted_tokens": {"PEW": 1, "WEST": 1}, "reference_tokens": {"EAR": 1, "WEST": 1}}
+{"id": 143091, "kind": "injected", "matched": 1, "predicted_tokens": {"LTE": 1}, "reference_tokens": {"LTE": 2}}
+{"id": 144620, "kind": "injected", "matched": 2, "predicted_tokens": {"LOVE": 1, "STORY": 1}, "reference_tokens": {"LOVE": 1, "STORY": 1}}
+{"id": 149774, "kind": "injected", "matched": 0, "predicted_tokens": {"PROTENNISAGAG": 1, "SANGILLOSPIRIOCOMPETIVO": 1}, "reference_tokens": {"OCOMPETITIVO": 1, "PROTENNISXOXO": 1, "SNNGLILIO": 1, "SPIRIT": 1}}
+{"id": 157700, "kind": "injected", "matched": 3, "predicted_tokens": {"BY": 1, "FISHTAIL": 1, "PHOTO": 1}, "reference_tokens": {"BY": 1, "FISHTAIL": 1, "PHOTO": 1}}
+{"id": 192862, "kind": "injected", "matched": 1, "predicted_tokens": {"HORNBEAM": 1}, "reference_tokens": {"HORNBEAM": 1}}
+{"id": 220527, "kind": "injected", "matched": 2, "predicted_tokens": {"GREEN": 1, "PADDOCKHURST": 1, "ROADGOSSOPS": 1}, "reference_tokens": {"GOSSOPS": 1, "GREEN": 1, "PADDOCKHURST": 1, "ROAD": 1}}
+{"id": 223139, "kind": "injected", "matched": 2, "predicted_tokens": {"LUCA": 1, "MORTELLARO": 1}, "reference_tokens": {"D": 1, "LUCA": 1, "MORTELLARO": 1}}
+{"id": 228671, "kind": "injected", "matched": 1, "predicted_tokens": {"RA": 1}, "reference_tokens": {"RA": 1}}
+{"id": 257807, "kind": "injected", "matched": 1, "predicted_tokens": {"P": 1}, "reference_tokens": {"A": 2, "P": 1}}
+{"id": 361136, "kind": "injected", "matched": 1, "predicted_tokens": {"ZARA": 1}, "reference_tokens": {"VARA": 1, "ZARA": 1}}
+{"id": 363410, "kind": "injected", "matched": 1, "predicted_tokens": {"MEATLOAE": 1}, "reference_tokens": {"MEATLOAE": 1}}
+{"id": 386400, "kind": "injected", "matched": 1, "predicted_tokens": {"STOP": 1}, "reference_tokens": {"STOP": 1}}
+{"id": 398407, "kind": "injected", "matched": 1, "predicted_tokens": {"STOP": 1}, "reference_tokens": {"STOP": 1}}
+{"id": 419037, "kind": "injected", "matched": 0, "predicted_tokens": {"25UCA25": 1}, "reference_tokens": {"11": 1, "25": 2, "ADIDAS": 1, "UCA": 1}}
+{"id": 422992, "kind": "injected", "matched": 0, "predicted_tokens": {"SLAZENGER": 1}, "reference_tokens": {"SLAZENQER": 1}}
+{"id": 442654, "kind": "injected", "matched": 2, "predicted_tokens": {"ONE": 1, "WAY": 1, "WAYSTOP3": 1}, "reference_tokens": {"4": 1, "ONE": 1, "STOP": 1, "WAR": 1, "WAY": 1}}
+{"id": 465195, "kind": "injected", "matched": 0, "predicted_tokens": {"FROSTHEAVES": 1}, "reference_tokens": {"FROST": 1, "HEAVES": 1}}
+{"id": 488073, "kind": "injected", "matched": 1, "predicted_tokens": {"20": 1}, "reference_tokens": {"20": 1}}
+{"id": 499446, "kind": "injected", "matched": 1, "predicted_tokens": {"NO": 1, "PARKINGANYTIME": 1}, "reference_tokens": {"ANY": 1, "NO": 1, "PARKING": 1, "TIME": 1}}
+{"id": 508836, "kind": "injected", "matched": 1, "predicted_tokens": {"S": 2}, "reference_tokens": {"S": 1, "T": 1, "W": 1}}
+{"id": 514340, "kind": "injected", "matched": 5, "predicted_tokens": {"ITA": 1, "LTA": 1, "ORG": 2, "UK": 1, "UKWWW": 1, "WWW": 1}, "reference_tokens": {"B": 1, "LTA": 2, "ORG": 2, "UK": 2, "WWW": 2}}
+{"id": 516799, "kind": "injected", "matched": 1, "predicted_tokens": {"PPK": 1}, "reference_tokens": {"PPK": 1}}
+{"id": 538250, "kind": "injected", "matched": 0, "predicted_tokens": {"MARIOKTRAMPINCH169": 1}, "reference_tokens": {"159": 1, "MARTON": 1, "PINCH": 1, "TRAM": 1}}

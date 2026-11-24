@@ -1,0 +1,10 @@
+{
+  "scope": "Exploratory fixed multi-task assessment; no training or adaptation. Samples previously used by the project, pretrained exposure unknown.",
+  "routing": "35 manually labeled English and Chinese requests. Correct means exact task sequence and exact target, or no calls for supported abstention. Stub model isolates planning from model output.",
+  "model": "Florence-2-base-ft checkpoint previously fingerprinted, BF16 on RTX 4090 D, greedy, max_new_tokens=128; one warmup before timed requests.",
+  "samples": "32 COCO traffic-light holdout images balanced by label (existing cases), first 16 by ID additionally used for OD and caption. Synthetic OCR 16 clean English images.",
+  "quality": "IoU 0.5 class-matched detection counts, traffic-light count exact and abstention, OD category label exact (no synonym mapping), caption maximum unigram F1 over references (not semantic correctness), OCR character error rate after case/space/punctuation normalization.",
+  "recovery": "Paired OCR on identical synthetic images: inject a deterministic exception into OCR_WITH_REGION before model inference; report recovered OCR output, exact text, CER, calls and runtime versus unmodified region OCR. Artificial fault not representative of natural failure rates.",
+  "cost": "End-to-end warm in-process request latency with GPU synchronize for real calls, excludes model loading, image loading, and artificial failure latency; includes Python overhead, no concurrency. Attempt counts and real model counts are distinct.",
+  "caveats": "Small diagnostic sample, no deployment prevalence, no external independent pretrained guarantee, OCR synthetic, caption lexical metric, OD no crowd ignore handling, no output truncation guarantee; negative samples must not be treated as confirmed zero count."
+}

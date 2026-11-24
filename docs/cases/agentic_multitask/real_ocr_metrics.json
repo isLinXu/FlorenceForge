@@ -1,0 +1,33 @@
+{
+  "records_sha256": "2913f7c7b1444f3a0367cb619c6a41ea9e17d5b40ee09ad3ba4de2094b8c431d",
+  "manifest_sha256": "8bc05fdd29f538e0d70019426f744fc522c0740aea21b661b51798f0d9d5d971",
+  "protocol_sha256": "45d8d16d30147484ca7c3e0231332dd3bf7b2c938f20e8fb986b5a5c936d1a65",
+  "modes": {
+    "normal": {
+      "images": 32,
+      "complete": 32,
+      "matched_words": 57,
+      "extra_words": 20,
+      "missed_words": 27,
+      "word_precision": 0.7402597402597403,
+      "word_recall": 0.6785714285714286,
+      "exact_word_set_images": 17,
+      "model_calls": 32,
+      "call_attempts": 32,
+      "mean_seconds": 0.2960080347256735
+    },
+    "injected": {
+      "images": 32,
+      "complete": 32,
+      "matched_words": 38,
+      "extra_words": 20,
+      "missed_words": 46,
+      "word_precision": 0.6551724137931034,
+      "word_recall": 0.4523809523809524,
+      "exact_word_set_images": 13,
+      "model_calls": 32,
+      "call_attempts": 64,
+      "mean_seconds": 0.14628872205503285
+    }
+  }
+}

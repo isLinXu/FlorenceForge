@@ -1,0 +1,185 @@
+{
+  "image_id": 26204,
+  "image_sha256": "173a86fef1dbf7dd4c91dbc6ed7f1df26fdfdc398681aa04e558ee165f3ea326",
+  "adapter_sha256": "2c653750f7ae2faf0aeb5829d2284a7dc591e0ee6b901e8a29c1260fe42f529d",
+  "reference": [
+    {
+      "status_code": 200,
+      "elapsed": 1.2438949048519135,
+      "payload": {
+        "goal": "locate the traffic light",
+        "status": "complete",
+        "observations": {
+          "grounding": {
+            "target": "traffic light",
+            "boxes": [
+              [
+                331,
+                521,
+                338,
+                546
+              ]
+            ],
+            "count": 1,
+            "count_note": "Number of returned boxes; not a verified object count."
+          }
+        },
+        "calls": [
+          {
+            "task": "CAPTION_TO_PHRASE_GROUNDING",
+            "text_input": "traffic light",
+            "model": "traffic",
+            "raw_output": "</s><s>traffic light<loc_331><loc_521><loc_338><loc_546></s>",
+            "error": null
+          }
+        ],
+        "issues": []
+      }
+    },
+    {
+      "status_code": 200,
+      "elapsed": 0.9896214939653873,
+      "payload": {
+        "goal": "describe the image",
+        "status": "complete",
+        "observations": {
+          "description": "</s><s>In this image I can see few vehicles on the road. I can also see few people walking on the footpath, few boards, traffic signals, trees, buildings and the sky.</s>"
+        },
+        "calls": [
+          {
+            "task": "DETAILED_CAPTION",
+            "text_input": null,
+            "model": "base",
+            "raw_output": "</s><s>In this image I can see few vehicles on the road. I can also see few people walking on the footpath, few boards, traffic signals, trees, buildings and the sky.</s>",
+            "error": null
+          }
+        ],
+        "issues": []
+      }
+    }
+  ],
+  "unsupported": {
+    "status_code": 200,
+    "elapsed": 0.005540512502193451,
+    "payload": {
+      "goal": "compare the two objects",
+      "status": "incomplete",
+      "observations": {},
+      "calls": [],
+      "issues": [
+        "Unsupported semantic question; ask for explicit localization or another supported task."
+      ]
+    }
+  },
+  "concurrent": [
+    {
+      "status_code": 200,
+      "elapsed": 0.5099902711808681,
+      "payload": {
+        "goal": "locate the traffic light",
+        "status": "complete",
+        "observations": {
+          "grounding": {
+            "target": "traffic light",
+            "boxes": [
+              [
+                331,
+                521,
+                338,
+                546
+              ]
+            ],
+            "count": 1,
+            "count_note": "Number of returned boxes; not a verified object count."
+          }
+        },
+        "calls": [
+          {
+            "task": "CAPTION_TO_PHRASE_GROUNDING",
+            "text_input": "traffic light",
+            "model": "traffic",
+            "raw_output": "</s><s>traffic light<loc_331><loc_521><loc_338><loc_546></s>",
+            "error": null
+          }
+        ],
+        "issues": []
+      }
+    },
+    {
+      "status_code": 200,
+      "elapsed": 1.6548198498785496,
+      "payload": {
+        "goal": "describe the image",
+        "status": "complete",
+        "observations": {
+          "description": "</s><s>In this image I can see few vehicles on the road. I can also see few people walking on the footpath, few boards, traffic signals, trees, buildings and the sky.</s>"
+        },
+        "calls": [
+          {
+            "task": "DETAILED_CAPTION",
+            "text_input": null,
+            "model": "base",
+            "raw_output": "</s><s>In this image I can see few vehicles on the road. I can also see few people walking on the footpath, few boards, traffic signals, trees, buildings and the sky.</s>",
+            "error": null
+          }
+        ],
+        "issues": []
+      }
+    },
+    {
+      "status_code": 200,
+      "elapsed": 2.4119314774870872,
+      "payload": {
+        "goal": "locate the traffic light",
+        "status": "complete",
+        "observations": {
+          "grounding": {
+            "target": "traffic light",
+            "boxes": [
+              [
+                331,
+                521,
+                338,
+                546
+              ]
+            ],
+            "count": 1,
+            "count_note": "Number of returned boxes; not a verified object count."
+          }
+        },
+        "calls": [
+          {
+            "task": "CAPTION_TO_PHRASE_GROUNDING",
+            "text_input": "traffic light",
+            "model": "traffic",
+            "raw_output": "</s><s>traffic light<loc_331><loc_521><loc_338><loc_546></s>",
+            "error": null
+          }
+        ],
+        "issues": []
+      }
+    },
+    {
+      "status_code": 200,
+      "elapsed": 2.1870634146034718,
+      "payload": {
+        "goal": "describe the image",
+        "status": "complete",
+        "observations": {
+          "description": "</s><s>In this image I can see few vehicles on the road. I can also see few people walking on the footpath, few boards, traffic signals, trees, buildings and the sky.</s>"
+        },
+        "calls": [
+          {
+            "task": "DETAILED_CAPTION",
+            "text_input": null,
+            "model": "base",
+            "raw_output": "</s><s>In this image I can see few vehicles on the road. I can also see few people walking on the footpath, few boards, traffic signals, trees, buildings and the sky.</s>",
+            "error": null
+          }
+        ],
+        "issues": []
+      }
+    }
+  ],
+  "all_match_reference": true
+}

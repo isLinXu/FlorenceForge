@@ -1,0 +1,281 @@
+{
+  "protocol": "Two separately preloaded models; all calls through one router instance lock. Sequential requests alternate traffic adapter and base caption. 4-thread requests alternate same tasks and compare output byte-for-byte against serial reference.",
+  "image_id": 26204,
+  "image_sha256": "173a86fef1dbf7dd4c91dbc6ed7f1df26fdfdc398681aa04e558ee165f3ea326",
+  "base_sha256": "58757d657ff44051314c8030b68e04cb1bb618ca9a4885418f111f6fb708185a",
+  "adapter_sha256": "2c653750f7ae2faf0aeb5829d2284a7dc591e0ee6b901e8a29c1260fe42f529d",
+  "torch": "2.5.1+cu124",
+  "gpu": "NVIDIA GeForce RTX 4090 D",
+  "base_load_seconds": 12.004753150045872,
+  "adapter_load_seconds": 1.2038710229098797,
+  "base_allocated_bytes": 474534400,
+  "both_allocated_bytes": 950710272,
+  "route_lookup_mean_seconds": 5.125196278095245e-07,
+  "direct_alternating": [
+    {
+      "model": "traffic",
+      "seconds": 0.11232226714491844,
+      "matches_reference": true
+    },
+    {
+      "model": "base",
+      "seconds": 0.25429411232471466,
+      "matches_reference": true
+    },
+    {
+      "model": "traffic",
+      "seconds": 0.2432021088898182,
+      "matches_reference": true
+    },
+    {
+      "model": "base",
+      "seconds": 0.40728389099240303,
+      "matches_reference": true
+    },
+    {
+      "model": "traffic",
+      "seconds": 0.12140568345785141,
+      "matches_reference": true
+    },
+    {
+      "model": "base",
+      "seconds": 0.27683932334184647,
+      "matches_reference": true
+    },
+    {
+      "model": "traffic",
+      "seconds": 0.14119762927293777,
+      "matches_reference": true
+    },
+    {
+      "model": "base",
+      "seconds": 0.2707988917827606,
+      "matches_reference": true
+    },
+    {
+      "model": "traffic",
+      "seconds": 0.11627763509750366,
+      "matches_reference": true
+    },
+    {
+      "model": "base",
+      "seconds": 0.258163258433342,
+      "matches_reference": true
+    },
+    {
+      "model": "traffic",
+      "seconds": 0.13400433585047722,
+      "matches_reference": true
+    },
+    {
+      "model": "base",
+      "seconds": 0.27112657204270363,
+      "matches_reference": true
+    },
+    {
+      "model": "traffic",
+      "seconds": 0.13633594661951065,
+      "matches_reference": true
+    },
+    {
+      "model": "base",
+      "seconds": 0.36956174299120903,
+      "matches_reference": true
+    },
+    {
+      "model": "traffic",
+      "seconds": 0.13718107342720032,
+      "matches_reference": true
+    },
+    {
+      "model": "base",
+      "seconds": 0.26238134875893593,
+      "matches_reference": true
+    }
+  ],
+  "sequential": [
+    {
+      "model": "traffic",
+      "seconds": 0.20437823981046677,
+      "matches_reference": true
+    },
+    {
+      "model": "base",
+      "seconds": 0.8487407006323338,
+      "matches_reference": true
+    },
+    {
+      "model": "traffic",
+      "seconds": 0.2547570541501045,
+      "matches_reference": true
+    },
+    {
+      "model": "base",
+      "seconds": 0.8433700725436211,
+      "matches_reference": true
+    },
+    {
+      "model": "traffic",
+      "seconds": 0.26090624928474426,
+      "matches_reference": true
+    },
+    {
+      "model": "base",
+      "seconds": 0.7232977747917175,
+      "matches_reference": true
+    },
+    {
+      "model": "traffic",
+      "seconds": 0.2492346428334713,
+      "matches_reference": true
+    },
+    {
+      "model": "base",
+      "seconds": 0.82370500639081,
+      "matches_reference": true
+    },
+    {
+      "model": "traffic",
+      "seconds": 0.2358827255666256,
+      "matches_reference": true
+    },
+    {
+      "model": "base",
+      "seconds": 0.7804027609527111,
+      "matches_reference": true
+    },
+    {
+      "model": "traffic",
+      "seconds": 0.23924634605646133,
+      "matches_reference": true
+    },
+    {
+      "model": "base",
+      "seconds": 0.618395060300827,
+      "matches_reference": true
+    },
+    {
+      "model": "traffic",
+      "seconds": 0.2473948523402214,
+      "matches_reference": true
+    },
+    {
+      "model": "base",
+      "seconds": 0.8642117865383625,
+      "matches_reference": true
+    },
+    {
+      "model": "traffic",
+      "seconds": 0.27256080135703087,
+      "matches_reference": true
+    },
+    {
+      "model": "base",
+      "seconds": 0.8654485419392586,
+      "matches_reference": true
+    }
+  ],
+  "concurrent": [
+    {
+      "job": 0,
+      "model": "traffic",
+      "matches_reference": true,
+      "elapsed_with_queue": 0.23960024490952492
+    },
+    {
+      "job": 1,
+      "model": "base",
+      "matches_reference": true,
+      "elapsed_with_queue": 0.9618342481553555
+    },
+    {
+      "job": 2,
+      "model": "traffic",
+      "matches_reference": true,
+      "elapsed_with_queue": 1.1979922130703926
+    },
+    {
+      "job": 3,
+      "model": "base",
+      "matches_reference": true,
+      "elapsed_with_queue": 1.9906260967254639
+    },
+    {
+      "job": 4,
+      "model": "traffic",
+      "matches_reference": true,
+      "elapsed_with_queue": 1.997952975332737
+    },
+    {
+      "job": 5,
+      "model": "base",
+      "matches_reference": true,
+      "elapsed_with_queue": 1.9524328634142876
+    },
+    {
+      "job": 6,
+      "model": "traffic",
+      "matches_reference": true,
+      "elapsed_with_queue": 1.9686727747321129
+    },
+    {
+      "job": 7,
+      "model": "base",
+      "matches_reference": true,
+      "elapsed_with_queue": 2.0021041333675385
+    },
+    {
+      "job": 8,
+      "model": "traffic",
+      "matches_reference": true,
+      "elapsed_with_queue": 1.9811459071934223
+    },
+    {
+      "job": 9,
+      "model": "base",
+      "matches_reference": true,
+      "elapsed_with_queue": 2.0434381887316704
+    },
+    {
+      "job": 10,
+      "model": "traffic",
+      "matches_reference": true,
+      "elapsed_with_queue": 2.044255569577217
+    },
+    {
+      "job": 11,
+      "model": "base",
+      "matches_reference": true,
+      "elapsed_with_queue": 1.933259155601263
+    },
+    {
+      "job": 12,
+      "model": "traffic",
+      "matches_reference": true,
+      "elapsed_with_queue": 1.9306712672114372
+    },
+    {
+      "job": 13,
+      "model": "base",
+      "matches_reference": true,
+      "elapsed_with_queue": 1.983093112707138
+    },
+    {
+      "job": 14,
+      "model": "traffic",
+      "matches_reference": true,
+      "elapsed_with_queue": 1.9819329753518105
+    },
+    {
+      "job": 15,
+      "model": "base",
+      "matches_reference": true,
+      "elapsed_with_queue": 2.1326555386185646
+    }
+  ],
+  "concurrent_wall_seconds": 8.069078050553799,
+  "reference_sha256": [
+    "1ae7700a273755cc30ee08e9a7a5dbf0824d141ca6ebcbc8641537cbc6c9854e",
+    "3e744e331d282dc3caf8825de248f7fb156c0c9e75db1206ae2be890f63fd191"
+  ]
+}

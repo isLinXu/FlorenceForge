@@ -1,0 +1,75 @@
+{
+  "model": "microsoft/Florence-2-base-ft",
+  "image_id": 26204,
+  "image_sha256": "173a86fef1dbf7dd4c91dbc6ed7f1df26fdfdc398681aa04e558ee165f3ea326",
+  "reference_boxes": [
+    [
+      173,
+      372,
+      196,
+      444
+    ]
+  ],
+  "results": [
+    {
+      "goal": "describe the image",
+      "status": "complete",
+      "observations": {
+        "description": "</s><s>In this image I can see few vehicles on the road. I can also see few people walking on the sidewalk. Here I can a pole and a board. In the background I can few trees, buildings and the sky.</s>"
+      },
+      "calls": [
+        {
+          "task": "DETAILED_CAPTION",
+          "text_input": null,
+          "raw_output": "</s><s>In this image I can see few vehicles on the road. I can also see few people walking on the sidewalk. Here I can a pole and a board. In the background I can few trees, buildings and the sky.</s>",
+          "error": null
+        }
+      ],
+      "issues": []
+    },
+    {
+      "goal": "read the text",
+      "status": "complete",
+      "observations": {
+        "ocr": "</s><s>SPOWNE FALLS BUILD<loc_172><loc_182><loc_266><loc_182><loc_266><loc_203><loc_172><loc_203>DOLE'S<loc_0><loc_334><loc_42><loc_334><loc_42><loc_355><loc_0><loc_355>GOLD<loc_249><loc_486><loc_283><loc_486><loc_283><loc_500><loc_249><loc_500>PLANING<loc_249><loc_502><loc_302><loc_502><loc_302><loc_514><loc_249><loc_514>INLANDER<loc_200><loc_687><loc_210><loc_789><loc_190><loc_791><loc_181><loc_689></s>"
+      },
+      "calls": [
+        {
+          "task": "OCR_WITH_REGION",
+          "text_input": null,
+          "raw_output": "</s><s>SPOWNE FALLS BUILD<loc_172><loc_182><loc_266><loc_182><loc_266><loc_203><loc_172><loc_203>DOLE'S<loc_0><loc_334><loc_42><loc_334><loc_42><loc_355><loc_0><loc_355>GOLD<loc_249><loc_486><loc_283><loc_486><loc_283><loc_500><loc_249><loc_500>PLANING<loc_249><loc_502><loc_302><loc_502><loc_302><loc_514><loc_249><loc_514>INLANDER<loc_200><loc_687><loc_210><loc_789><loc_190><loc_791><loc_181><loc_689></s>",
+          "error": null
+        }
+      ],
+      "issues": []
+    },
+    {
+      "goal": "how many traffic lights in the image?",
+      "status": "complete",
+      "observations": {
+        "grounding": {
+          "target": "traffic lights",
+          "boxes": [
+            [
+              169,
+              364,
+              200,
+              446
+            ]
+          ],
+          "count": 1,
+          "count_note": "Number of returned boxes; not a verified object count."
+        }
+      },
+      "calls": [
+        {
+          "task": "CAPTION_TO_PHRASE_GROUNDING",
+          "text_input": "traffic lights",
+          "raw_output": "</s><s>traffic lights<loc_169><loc_364><loc_200><loc_446></s>",
+          "error": null
+        }
+      ],
+      "issues": []
+    }
+  ]
+}
