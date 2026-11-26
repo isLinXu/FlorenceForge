@@ -5,7 +5,7 @@
 [![License](https://img.shields.io/badge/License-MIT-green)](LICENSE)
 [![Documentation](https://img.shields.io/badge/docs-latest-brightgreen)](docs/)
 
-**FlorenceForge** 是一个面向视觉语言模型的多任务微调、评估与部署框架。它以 Florence-2 为主路径，同时通过统一的 VLM 后端注册表支持 PaliGemma、YouTuVL 和通用 Hugging Face VLM 后端。
+**FlorenceForge** 是一个面向视觉语言模型的多任务微调、Agentic 推理、可控评估与部署框架。它以 Florence-2 为主路径，同时通过统一的 `VLMBackendRegistry` 支持 PaliGemma、YouTuVL、GroundingPI、Rex-Omni、WeVisOne-VL、LocateAnything 和通用 Hugging Face VLM 后端。
 
 框架覆盖数据转换、JSONL 数据集、多任务调度、LoRA 微调、量化加载、评估指标、推理脚本和 FastAPI 服务，训练侧已收敛为单一模块化 `MultiTaskTrainer`。
 
@@ -314,8 +314,12 @@ florence_forge_cli serve \
   --model-revision <commit-hash> \
   --port 8000
 
-# 健康检查
+# 健康检查与 Prometheus 指标
 curl http://127.0.0.1:8000/health
+curl http://127.0.0.1:8000/metrics
+
+# 可选 API Key 鉴权（设置后除 / 和 /health 外均需携带 X-API-Key 或 Authorization: Bearer）
+FLORENCE_FORGE_API_KEY=your-secret florence_forge_cli serve --model outputs/final_model --port 8000
 ```
 
 ## 🏗️ 项目架构
@@ -335,11 +339,20 @@ florence_forge/
 │   ├── yaml_config.py          # YAML 配置加载
 │   ├── architecture_resolver.py # 兼容门面与非 VLM builder
 │   └── backends/
-│       ├── base_vlm.py         # BaseVLMBackend / VLMBackendRegistry
+│       ├── base_vlm.py         # BaseVLMBackend / BackendCapabilities / VLMBackendRegistry
 │       ├── florence2_backend.py
 │       ├── paligemma_backend.py
 │       ├── youtuvl_backend.py
+│       ├── groundingpi_backend.py
+│       ├── rex_omni_backend.py
+│       ├── wevisone_backend.py
+│       ├── locateanything_backend.py
 │       └── generic_hf_backend.py
+├── agentic/
+│   ├── agentic_orchestrator.py # <DECOMPOSE>/<NEXT_ACTION>/<VERIFY>/<REFLECT> 推理控制流
+│   ├── adaptive.py             # 有界调用预算的确定性自适应路由
+│   ├── model_router.py         # 多模型任务路由
+│   └── tool_registry.py        # 原生任务工具注册表
 ├── data/
 │   ├── dataset.py              # MultiTaskDataset
 │   ├── converter.py            # YOLO / COCO / CSV / XML / OCR 转换
@@ -353,24 +366,30 @@ florence_forge/
 │   ├── training_loop.py        # 训练与验证循环
 │   ├── checkpoint_manager.py   # checkpoint 生命周期管理
 │   ├── _checkpoint_io.py       # 共享安全序列化原语
+│   ├── tvp_pipeline.py         # TVP 三阶段训练管线 (SFT -> OPD -> GRPO)
+│   ├── rewards/                # 准确率 / 格式 / 质量 / Agentic 奖励模型
 │   ├── lora_manager.py
 │   ├── scheduler.py
 │   ├── monitoring.py
 │   ├── visualizer.py
-│   ├── moe/                    # MoE 训练组件
+│   ├── moe/                    # MoE Tier-2 训练组件
 │   └── multi_dataset_trainer.py
 ├── evaluation/
 │   ├── evaluator.py
-│   ├── metrics.py
+│   ├── gqa_*.py                # GQA 可控评测、E10 干预与成本/重放审计
 │   ├── analyzer.py
 │   ├── benchmark*.py
 │   └── advanced_metrics/
 ├── deployment/
 │   ├── inference.py
-│   ├── server.py
+│   ├── server.py               # FastAPI 推理服务（含可选 API Key 鉴权与 /metrics）
+│   ├── agentic_api.py          # Agentic 同步与 SSE 流式路由
+│   ├── grounding_fusion.py     # 双模型门控融合与选择性证据获取
+│   ├── groundanything.py       # GroundAnything 服务客户端
 │   ├── backends.py
 │   ├── exporter.py
 │   └── optimizer.py
+├── webui/ & frontend/          # Gradio WebUI 与 React 18 / Vite 6 Agentic 可视化前端
 ├── optimization/
 │   └── quantization.py
 └── utils/
@@ -395,10 +414,11 @@ model = Florence2MultiTaskModel(config.model_settings).load()
 from florence_forge.core.backends import VLMBackendRegistry, create_backend
 
 print(VLMBackendRegistry.list_backends())
+print(VLMBackendRegistry.list_capabilities())
 backend = create_backend("florence-2", config.model_settings)
 ```
 
-当前内置后端名称包括 `florence-2`/`florence2`、`paligemma`、`paligemma-3b`、`youtuvl`/`youtu-vl`/`tencent-youtuvl`、`generic-hf`/`auto`/`hf`。
+当前内置 8 个规范后端：`florence-2`（别名 `florence2`）、`paligemma`（别名 `paligemma-3b`）、`youtuvl`（别名 `youtu-vl`/`tencent-youtuvl`）、`groundingpi`、`rex-omni`、`wevisone-vl`、`locateanything`、`generic-hf`（别名 `auto`/`hf`）。
 
 ### 训练器
 

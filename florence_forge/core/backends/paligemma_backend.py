@@ -17,7 +17,7 @@ except ImportError:
     AutoProcessor = None
     PaliGemmaForConditionalGeneration = None
 
-from .base_vlm import BaseVLMBackend, VLMBackendRegistry
+from .base_vlm import BackendCapabilities, BaseVLMBackend, VLMBackendRegistry
 
 logger = logging.getLogger(__name__)
 
@@ -47,6 +47,15 @@ class PaliGemmaBackend(BaseVLMBackend):
 
     ARCHITECTURE_TYPE = "decoder_only"
     BACKEND_NAME = "paligemma"
+    CAPABILITIES = BackendCapabilities(
+        architecture_type="decoder_only",
+        supports_lora=True,
+        supports_batch_generation=True,
+        supports_grounding=True,
+        supports_segmentation=False,
+        supports_ocr=True,
+        coordinate_format="paligemma_loc_1024",
+    )
 
     def __init__(self, config: Any):
         """初始化"""

@@ -19,6 +19,7 @@ except ImportError:
     AutoModelForCausalLM = None
 
 from .base_vlm import (
+    BackendCapabilities,
     BaseVLMBackend,
     VLMBackendRegistry,
     _check_flash_attn_availability,
@@ -105,6 +106,15 @@ class Florence2Backend(BaseVLMBackend):
     ARCHITECTURE_TYPE = "encoder_decoder"
     BACKEND_NAME = "florence-2"
     GENERATE_DEFAULTS: dict = {"use_cache": False}
+    CAPABILITIES = BackendCapabilities(
+        architecture_type="encoder_decoder",
+        supports_lora=True,
+        supports_batch_generation=True,
+        supports_grounding=True,
+        supports_segmentation=True,
+        supports_ocr=True,
+        coordinate_format="florence_loc_1000",
+    )
 
     def generate(self, input_ids, pixel_values, attention_mask=None, **kwargs):
         """Match floating image tensors to Florence's model precision."""

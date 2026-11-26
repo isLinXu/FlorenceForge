@@ -39,7 +39,7 @@ except ImportError:
     AutoModelForCausalLM = None
     AutoModel = None
 
-from .base_vlm import BaseVLMBackend, VLMBackendRegistry
+from .base_vlm import BackendCapabilities, BaseVLMBackend, VLMBackendRegistry
 
 logger = logging.getLogger(__name__)
 
@@ -100,6 +100,15 @@ class GenericHFBackend(BaseVLMBackend):
 
     ARCHITECTURE_TYPE = "auto"  # 在加载时自动确定
     BACKEND_NAME = "generic-hf"
+    CAPABILITIES = BackendCapabilities(
+        architecture_type="auto",
+        supports_lora=True,
+        supports_batch_generation=True,
+        supports_grounding=False,
+        supports_segmentation=False,
+        supports_ocr=False,
+        coordinate_format="none",
+    )
 
     def __init__(self, config: Any):
         """初始化"""

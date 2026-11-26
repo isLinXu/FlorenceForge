@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import logging
 from abc import ABC, abstractmethod
+from dataclasses import dataclass, asdict
 from pathlib import Path
 from typing import Any, ClassVar, Dict, List, Optional, Type, Union
 
@@ -90,11 +91,39 @@ def _is_cpu_fallback_candidate(exc: Exception) -> bool:
     return any(signal in message for signal in fallback_signals)
 
 
+@dataclass(frozen=True)
+class BackendCapabilities:
+    """Declarative capability metadata for a VLM backend."""
+
+    architecture_type: str = "encoder_decoder"
+    supports_lora: bool = True
+    supports_batch_generation: bool = True
+    supports_grounding: bool = False
+    supports_segmentation: bool = False
+    supports_ocr: bool = False
+    coordinate_format: str = "none"
+    default_lora_target_modules: tuple[str, ...] = (
+        "q_proj",
+        "k_proj",
+        "v_proj",
+        "o_proj",
+        "gate_proj",
+        "up_proj",
+        "down_proj",
+    )
+
+    def to_dict(self) -> Dict[str, Any]:
+        data = asdict(self)
+        data["default_lora_target_modules"] = list(self.default_lora_target_modules)
+        return data
+
+
 class BaseVLMBackend(ABC, nn.Module):
     """VLM 后端抽象基类。"""
 
     ARCHITECTURE_TYPE: str = "encoder_decoder"
     BACKEND_NAME: str = "base"
+    CAPABILITIES: ClassVar[BackendCapabilities] = BackendCapabilities()
 
     # 子类可覆盖此字典，为 generate() 提供后端特定的默认参数。
     # 例如 Florence-2 需要 use_cache=False。
@@ -415,6 +444,23 @@ class BaseVLMBackend(ABC, nn.Module):
         self._processor = None
         self.load()
 
+    @classmethod
+    def get_capabilities(cls) -> BackendCapabilities:
+        """返回后端声明的能力元数据。"""
+        caps = cls.CAPABILITIES
+        if caps.architecture_type != cls.ARCHITECTURE_TYPE:
+            return BackendCapabilities(
+                architecture_type=cls.ARCHITECTURE_TYPE,
+                supports_lora=caps.supports_lora,
+                supports_batch_generation=caps.supports_batch_generation,
+                supports_grounding=caps.supports_grounding,
+                supports_segmentation=caps.supports_segmentation,
+                supports_ocr=caps.supports_ocr,
+                coordinate_format=caps.coordinate_format,
+                default_lora_target_modules=caps.default_lora_target_modules,
+            )
+        return caps
+
     def _get_extra_model_info(self) -> Dict[str, Any]:
         return {}
 
@@ -524,6 +570,19 @@ class VLMBackendRegistry:
     def list_aliases(cls) -> Dict[str, str]:
         """返回所有别名映射（别名 → 规范名）。"""
         return dict(cls._ALIASES)
+
+    @classmethod
+    def get_capabilities(cls, name: str) -> BackendCapabilities:
+        """查询指定后端的能力声明。"""
+        return cls.get_backend_class(name).get_capabilities()
+
+    @classmethod
+    def list_capabilities(cls) -> Dict[str, Dict[str, Any]]:
+        """返回所有已注册后端的能力矩阵。"""
+        return {
+            name: cls.get_capabilities(name).to_dict()
+            for name in cls.list_backends()
+        }
 
 
 _registry = VLMBackendRegistry()

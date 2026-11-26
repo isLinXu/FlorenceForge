@@ -1,11 +1,20 @@
 """LocateAnything native PyTorch inference backend."""
 
-from .base_vlm import BaseVLMBackend, VLMBackendRegistry
+from .base_vlm import BackendCapabilities, BaseVLMBackend, VLMBackendRegistry
 
 
 class LocateAnythingBackend(BaseVLMBackend):
     BACKEND_NAME = "locateanything"
     ARCHITECTURE_TYPE = "decoder_only"
+    CAPABILITIES = BackendCapabilities(
+        architecture_type="decoder_only",
+        supports_lora=True,
+        supports_batch_generation=False,
+        supports_grounding=True,
+        supports_segmentation=False,
+        supports_ocr=False,
+        coordinate_format="normalized_1000",
+    )
 
     def load_model(self):
         from transformers import AutoModel

@@ -19,6 +19,7 @@ MoE / SSM 等组件位于 `florence_forge.training.moe`（Tier-2 候选），
 
 from .base_vlm import (
     BaseVLMBackend,
+    BackendCapabilities,
     BackendConfig,
     VLMBackendRegistry,
     create_backend,
@@ -42,6 +43,7 @@ def auto_select_backend(config):
 
 __all__ = [
     "BaseVLMBackend",
+    "BackendCapabilities",
     "BackendConfig",
     "VLMBackendRegistry",
     "create_backend",

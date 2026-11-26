@@ -19,7 +19,7 @@ except ImportError:
     AutoModelForCausalLM = None
     AutoProcessor = None
 
-from .base_vlm import BaseVLMBackend, VLMBackendRegistry
+from .base_vlm import BackendCapabilities, BaseVLMBackend, VLMBackendRegistry
 
 logger = logging.getLogger(__name__)
 
@@ -53,6 +53,15 @@ class YouTuVLBackend(BaseVLMBackend):
 
     ARCHITECTURE_TYPE = "decoder_only"
     BACKEND_NAME = "youtuvl"
+    CAPABILITIES = BackendCapabilities(
+        architecture_type="decoder_only",
+        supports_lora=True,
+        supports_batch_generation=True,
+        supports_grounding=True,
+        supports_segmentation=False,
+        supports_ocr=True,
+        coordinate_format="normalized_1000",
+    )
 
     def __init__(self, config: Any):
         """初始化"""
