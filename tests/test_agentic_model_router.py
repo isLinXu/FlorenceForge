@@ -74,8 +74,10 @@ def test_rejects_shared_models_and_duplicate_rules():
     with pytest.raises(ValueError, match="duplicate"):
         TaskModelRouter({"base":model}, [ModelRule("OD","base"), ModelRule("OD","base")])
     backend=SimpleNamespace(_model=object())
-    one=Model("one");two=Model("two")
-    one._backend=backend;two._backend=backend
+    one = Model("one")
+    two = Model("two")
+    one._backend = backend
+    two._backend = backend
     with pytest.raises(ValueError, match="backend"):
         build(one,two)
 

@@ -152,7 +152,8 @@ def test_inspect_fallback_is_opt_in_and_uses_the_predicted_crop():
         return original(images, task_name, text_input=text_input, **kwargs)
 
     router.models["base"].predict_task = structured_region
-    buf = io.BytesIO(); Image.new("RGB", (80, 80), "white").save(buf, format="PNG")
+    buf = io.BytesIO()
+    Image.new("RGB", (80, 80), "white").save(buf, format="PNG")
     with TestClient(server.app) as client:
         response = client.post("/agentic/inspect", files={"image": ("image.png", buf.getvalue(), "image/png")},
                                data={"target": "traffic light", "max_calls": "3", "crop_fallback": "true"})
@@ -164,7 +165,8 @@ def test_inspect_fallback_is_opt_in_and_uses_the_predicted_crop():
 
 def test_inspect_region_accepts_explicit_box_and_rejects_invalid_input():
     server, state = setup_server()
-    buf = io.BytesIO(); Image.new("RGB", (8, 8), "white").save(buf, format="PNG")
+    buf = io.BytesIO()
+    Image.new("RGB", (8, 8), "white").save(buf, format="PNG")
     with TestClient(server.app) as client:
         response = client.post("/agentic/inspect-region", files={"image": ("image.png", buf.getvalue(), "image/png")},
                                data={"box": "[10,20,40,50]", "max_calls": "1"})
