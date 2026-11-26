@@ -16,10 +16,13 @@ __all__ = [
     "e10_evaluation",
     "e10_raw_evidence",
     "e10_semantics",
+    "e9_matrix",
     "faithfulness",
     "fault_injection",
     "oracle_evidence",
+    "program_parser",
     "protocol",
+    "semantic_state",
     "target_order",
 ]
 
