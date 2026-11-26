@@ -1,5 +1,10 @@
-import { useState, useCallback } from 'react'
-import type { StepRecord, AgentState, StepEventPayload } from './types/agentic'
+import { useState, useCallback, type ChangeEvent } from 'react'
+import type {
+  StepRecord,
+  AgentState,
+  StepEventPayload,
+  OrchestratorResult,
+} from './types/agentic'
 import { ImageUploader } from './components/ImageUploader'
 import { GoalInput } from './components/GoalInput'
 import { OrchestratorTimeline } from './components/OrchestratorTimeline'
@@ -9,6 +14,7 @@ import { TranscriptViewer } from './components/TranscriptViewer'
 import { FinalAnswer } from './components/FinalAnswer'
 import { TVPChainTree } from './components/TVPChainTree'
 import { useAgenticStream } from './hooks/useAgenticStream'
+import { parseReplayTrajectories } from './utils/replay'
 
 type TabKey = 'timeline' | 'state' | 'overlay' | 'transcript' | 'tvp' | 'result'
 
@@ -28,8 +34,11 @@ export default function App() {
   const [maxSteps, setMaxSteps] = useState(12)
   const [maxRetries, setMaxRetries] = useState(1)
   const [activeTab, setActiveTab] = useState<TabKey>('timeline')
+  const [replayRecords, setReplayRecords] = useState<OrchestratorResult[]>([])
+  const [replayIndex, setReplayIndex] = useState(0)
+  const [replayError, setReplayError] = useState<string | null>(null)
   const {
-    currentResult: result,
+    currentResult: streamResult,
     events,
     loading,
     connected,
@@ -52,6 +61,9 @@ export default function App() {
 
   const handleRun = useCallback(() => {
     if (!imageFile || !goal.trim()) return
+    setReplayRecords([])
+    setReplayIndex(0)
+    setReplayError(null)
     setActiveTab('timeline')
     startStream({
       image: imageFile,
@@ -63,9 +75,38 @@ export default function App() {
 
   const handleClear = useCallback(() => {
     reset()
+    setReplayRecords([])
+    setReplayIndex(0)
+    setReplayError(null)
     setImageFile(null)
     setImagePreview('')
   }, [reset])
+
+  const handleReplayUpload = useCallback(
+    (event: ChangeEvent<HTMLInputElement>) => {
+      const file = event.target.files?.[0]
+      if (!file) return
+      const reader = new FileReader()
+      reader.onload = (loadEvent) => {
+        try {
+          const text = String(loadEvent.target?.result ?? '')
+          const parsed = parseReplayTrajectories(text)
+          setReplayRecords(parsed)
+          setReplayIndex(0)
+          setReplayError(null)
+          setActiveTab('timeline')
+        } catch (err) {
+          setReplayError(err instanceof Error ? err.message : '轨迹文件解析失败')
+        }
+      }
+      reader.readAsText(file)
+      event.target.value = ''
+    },
+    [],
+  )
+
+  const result = replayRecords.length > 0 ? replayRecords[replayIndex] : streamResult
+  const isReplayMode = replayRecords.length > 0
 
   const streamingSteps: StepRecord[] = events.flatMap((event) =>
     event.type === 'step' ? [(event.payload as StepEventPayload).step] : [],
@@ -160,6 +201,73 @@ export default function App() {
                 <img src={imagePreview} alt="preview" className="w-full rounded-lg border border-warm-200" />
               </div>
             )}
+
+            <div className="panel">
+              <div className="flex items-center justify-between mb-2">
+                <h2 className="text-sm font-semibold text-warm-700 uppercase tracking-wide">
+                  离线轨迹回放
+                </h2>
+                {isReplayMode && (
+                  <span className="text-xs px-2 py-0.5 rounded bg-primary-50 text-primary-700">
+                    {replayIndex + 1} / {replayRecords.length}
+                  </span>
+                )}
+              </div>
+              <p className="text-xs text-warm-500 mb-3">
+                导入导出的 JSON / JSONL 推理轨迹，无需连接后端即可复盘步骤与推理链。
+              </p>
+              <label className="btn-secondary inline-flex items-center justify-center w-full cursor-pointer text-sm">
+                导入轨迹文件 (.json / .jsonl)
+                <input
+                  type="file"
+                  accept=".json,.jsonl,application/json"
+                  onChange={handleReplayUpload}
+                  className="hidden"
+                />
+              </label>
+              {isReplayMode && (
+                <div className="mt-3 space-y-2">
+                  <p className="text-xs text-warm-700 truncate" title={result?.goal}>
+                    目标: {result?.goal}
+                  </p>
+                  <div className="flex gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setReplayIndex((i) => Math.max(0, i - 1))}
+                      disabled={replayIndex === 0}
+                      className="btn-secondary flex-1 text-xs"
+                    >
+                      上一条
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setReplayIndex((i) => Math.min(replayRecords.length - 1, i + 1))
+                      }
+                      disabled={replayIndex >= replayRecords.length - 1}
+                      className="btn-secondary flex-1 text-xs"
+                    >
+                      下一条
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setReplayRecords([])
+                        setReplayIndex(0)
+                      }}
+                      className="btn-secondary text-xs"
+                    >
+                      退出
+                    </button>
+                  </div>
+                </div>
+              )}
+              {replayError && (
+                <div className="mt-2 p-2 bg-rose-50 text-rose-700 text-xs rounded border border-rose-200" role="alert">
+                  {replayError}
+                </div>
+              )}
+            </div>
           </div>
 
           <div className="lg:col-span-8 space-y-5">
