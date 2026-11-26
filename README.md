@@ -376,7 +376,7 @@ florence_forge/
 │   └── multi_dataset_trainer.py
 ├── evaluation/
 │   ├── evaluator.py
-│   ├── gqa_*.py                # GQA 可控评测、E10 干预与成本/重放审计
+│   ├── gqa/                    # GQA 可控评测、E10 干预、成本/重放审计与 R2 忠实性
 │   ├── analyzer.py
 │   ├── benchmark*.py
 │   └── advanced_metrics/

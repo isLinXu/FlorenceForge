@@ -16,10 +16,18 @@
 - Agentic API 增加模型调用并发限制、上传大小限制、输入校验和线程池卸载，避免阻塞事件循环。
 
 ### Added
+- 新增 4 个定位 VLM 后端（`groundingpi`、`rex-omni`、`wevisone-vl`、`locateanything`）及 `BackendCapabilities` 能力声明与契约测试。
+- 新增确定性有界自适应代理（`agentic/adaptive.py`）与双模型门控/选择性融合原语（`deployment/grounding_fusion.py`）。
+- 新增 GQA 可控评测、故障注入、E1–E10 诊断重放与 R2 反事实证据忠实性评测（收敛至 `evaluation/gqa/` 子包，保留原路径兼容别名）。
+- 新增 FastAPI 可选 API Key 鉴权（`--api-key` / `FLORENCE_FORGE_API_KEY`）与 Prometheus `/metrics` 端点。
+- 新增前端 Agentic 轨迹回放工具与 UI 控件，以及 CLI 端到端与可选依赖回归测试。
 - 新增 Agentic 前后端契约、训练生命周期与前端 SSE 解析回归测试。
 - 新增前端 GitHub Actions 门禁，执行依赖安装、lint、测试和生产构建。
 
 ### Changed
+- 将 `cli/main.py` 中 720+ 行子命令参数解析下沉至各 `commands_*.py` 的 `register_*_parser()`，精简主入口至 586 行并保持向后兼容。
+- 扩大 CI 轻量 `mypy` 静态类型检查门禁，纳管 `deployment/grounding_fusion.py` 与 `evaluation/gqa/faithfulness.py`。
+- 清理零引用历史冗余文件（`florence-forge-README.md`、`plan.md`、`florence_forge/experimental/`），并为旧 `training/reward_models.py` 兼容垫片补充 `DeprecationWarning`。
 - Python 最低版本统一为 3.10；显式声明 `python-multipart` 与测试用 `httpx` 依赖。
 - 前端构建与测试工具升级至 Vite 6、Vitest 5 和 typescript-eslint 8。
 

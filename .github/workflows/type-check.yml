@@ -42,6 +42,8 @@ jobs:
             florence_forge/evaluation/advanced_metrics_registry.py \
             florence_forge/evaluation/evaluator_reporting.py \
             florence_forge/evaluation/unified_metrics.py \
+            florence_forge/evaluation/gqa/faithfulness.py \
+            florence_forge/deployment/grounding_fusion.py \
             florence_forge/utils/console.py \
             florence_forge/training/rewards \
             --config-file pyproject.toml \
