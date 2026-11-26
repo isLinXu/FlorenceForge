@@ -15,12 +15,14 @@ from __future__ import annotations
 
 from .commands_infer import (
     _apply_structured_vp_decode,
+    register_infer_parser,
     run_inference_task,
 )
-from .commands_serve import run_serve_task
+from .commands_serve import register_serve_parser, run_serve_task
 from .commands_eval import (
     _build_eval_dataset_from_jsonl,
     _run_tvp_eval_task,
+    register_eval_parser,
     run_eval_task,
 )
 from .commands_convert import (
@@ -28,6 +30,7 @@ from .commands_convert import (
     _resolve_vp_marker_style,
     _run_vp_coco_conversion,
     _run_vp_yolo_conversion,
+    register_convert_parser,
     run_data_conversion,
 )
 from .commands_train import (
@@ -37,11 +40,13 @@ from .commands_train import (
     _resolve_image_base_path,
     _select_trainer_class,
     _set_nested_attr,
+    register_train_parser,
     run_training_task,
     run_tvp_training_task,
 )
 from .commands_agentic import (
     InferenceEngineAdapter,
+    register_agentic_parser,
     run_agentic_task,
 )
 
@@ -60,6 +65,12 @@ __all__ = [
     "_select_trainer_class",
     "_set_nested_attr",
     "InferenceEngineAdapter",
+    "register_agentic_parser",
+    "register_convert_parser",
+    "register_eval_parser",
+    "register_infer_parser",
+    "register_serve_parser",
+    "register_train_parser",
     "run_agentic_task",
     "run_data_conversion",
     "run_eval_task",

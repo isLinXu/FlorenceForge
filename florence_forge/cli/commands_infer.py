@@ -9,7 +9,10 @@ import json
 import logging
 import os
 from pathlib import Path
-from typing import Any, Dict, List
+from typing import TYPE_CHECKING, Any, Dict, List
+
+if TYPE_CHECKING:
+    import argparse
 
 from PIL import Image
 
@@ -237,3 +240,102 @@ def _save_inference_summary(
     logger.info(f"   平均推理时间: {stats['avg_inference_time']:.3f}s")
     logger.info(f"   吞吐量: {stats['throughput']:.2f} images/s")
     logger.info(f"   汇总文件: {summary_file}")
+
+
+def register_infer_parser(subparsers: "argparse._SubParsersAction") -> "argparse.ArgumentParser":
+    """注册 infer 子命令参数解析器。"""
+    infer_parser = subparsers.add_parser("infer", help="运行模型推理")
+    infer_parser.add_argument("--model", "-m", required=True, help="训练好的模型文件路径 (.pt, .pth)")
+    infer_parser.add_argument("--input", "-i", required=True, help="输入图像文件或目录路径")
+    infer_parser.add_argument("--output", "-o", required=True, help="输出结果目录")
+    infer_parser.add_argument(
+        "--device",
+        "-d",
+        choices=["auto", "cpu", "cuda", "cuda:0", "cuda:1", "cuda:2", "cuda:3", "mps"],
+        default="auto",
+        help="推理设备 (默认: auto)",
+    )
+    infer_parser.add_argument("--batch-size", "-b", type=int, default=1, help="批处理大小 (默认: 1)")
+    infer_parser.add_argument("--use-amp", action="store_true", help="使用自动混合精度加速推理")
+    infer_parser.add_argument("--task-prompt", default="<OD>", help="Florence2模型的任务提示 (默认: <OD> 目标检测)")
+    infer_parser.add_argument(
+        "--text-input",
+        type=str,
+        required=False,
+        help="为需要文本输入的任务提供文本，例如开放词汇检测中的类别名称",
+    )
+    infer_parser.add_argument("--visualize", action="store_true", help="在原图上可视化检测结果")
+    infer_parser.add_argument(
+        "--save-visualizations",
+        action="store_true",
+        help="保存可视化结果到文件（默认只显示）",
+    )
+    # Structured VP decoding options
+    infer_parser.add_argument(
+        "--structured-vp",
+        action="store_true",
+        help="Enable structured visual primitive decoding",
+    )
+    infer_parser.add_argument(
+        "--structured-vp-mode",
+        choices=["auto", "decode", "off"],
+        default="auto",
+        help="Structured VP mode: auto/decode/off",
+    )
+    infer_parser.add_argument(
+        "--structured-vp-decode",
+        action="store_true",
+        default=False,
+        help="Force VP decoding",
+    )
+    infer_parser.add_argument(
+        "--vp-box-format",
+        default="loc_tokens",
+        choices=["loc_tokens", "json", "quad"],
+        help="VP decode bbox format (default: loc_tokens)",
+    )
+    infer_parser.add_argument(
+        "--structured-vp-marker-style",
+        "--vp-marker-style",
+        dest="structured_vp_marker_style",
+        default="special",
+        choices=["special", "angle_bracket", "plain"],
+        help="VP decode marker style (default: special)",
+    )
+    infer_parser.add_argument(
+        "--structured-vp-max-boxes-per-label",
+        "--vp-max-boxes-per-label",
+        dest="structured_vp_max_boxes_per_label",
+        type=int,
+        default=None,
+        help="VP decode: max boxes per label",
+    )
+    infer_parser.add_argument(
+        "--structured-vp-max-total-boxes",
+        dest="structured_vp_max_total_boxes",
+        type=int,
+        default=None,
+        help="VP decode: max total boxes",
+    )
+    infer_parser.add_argument(
+        "--structured-vp-filter-policy",
+        dest="structured_vp_filter_policy",
+        choices=["none", "nms", "score"],
+        default="none",
+        help="VP decode: box filter policy (default: none)",
+    )
+    infer_parser.add_argument(
+        "--structured-vp-nms-iou-threshold",
+        "--vp-nms-iou-threshold",
+        dest="structured_vp_nms_iou_threshold",
+        type=float,
+        default=None,
+        help="VP decode: NMS IoU threshold",
+    )
+    infer_parser.add_argument(
+        "--structured-vp-allowed-labels",
+        dest="structured_vp_allowed_labels",
+        default=None,
+        help="VP decode: allowed labels (comma-separated)",
+    )
+    return infer_parser

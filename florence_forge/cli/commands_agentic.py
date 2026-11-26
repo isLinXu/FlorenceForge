@@ -17,7 +17,10 @@ import json
 import logging
 import os
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import TYPE_CHECKING, Any, Dict, List, Optional
+
+if TYPE_CHECKING:
+    import argparse
 
 from PIL import Image
 
@@ -256,3 +259,46 @@ def _save_agentic_summary(
     logger.info(f"   总步骤数: {total_steps}")
     logger.info(f"   平均步骤数: {total_steps / total:.1f}" if total else "   平均步骤数: N/A")
     logger.info(f"   汇总文件: {summary_file}")
+
+
+def register_agentic_parser(subparsers: "argparse._SubParsersAction") -> "argparse.ArgumentParser":
+    """注册 agentic 子命令参数解析器。"""
+    agentic_parser = subparsers.add_parser(
+        "agentic",
+        help="运行 Agentic 多步视觉推理（目标分解 → 工具调用 → 验证 → 汇总）",
+    )
+    agentic_parser.add_argument("--model", "-m", required=True, help="模型路径或 Hugging Face Hub ID")
+    agentic_parser.add_argument("--input", "-i", required=True, help="输入图像文件或目录路径")
+    agentic_parser.add_argument("--output", "-o", required=True, help="输出结果目录")
+    agentic_parser.add_argument(
+        "--goal",
+        required=True,
+        help='自然语言目标（如 "detect and count all objects"）',
+    )
+    agentic_parser.add_argument(
+        "--device",
+        "-d",
+        choices=["auto", "cpu", "cuda", "cuda:0", "cuda:1", "cuda:2", "cuda:3", "mps"],
+        default="auto",
+        help="推理设备 (默认: auto)",
+    )
+    agentic_parser.add_argument("--use-amp", action="store_true", help="使用自动混合精度加速推理")
+    agentic_parser.add_argument("--max-steps", type=int, default=12, help="最大编排步数 (默认: 12)")
+    agentic_parser.add_argument(
+        "--max-retries",
+        type=int,
+        default=1,
+        help="每个子任务验证失败时的额外重试次数 (默认: 1)",
+    )
+    agentic_parser.add_argument(
+        "--summarize-every",
+        type=int,
+        default=3,
+        help="每 N 步输出一次状态摘要 (默认: 3)",
+    )
+    agentic_parser.add_argument(
+        "--save-transcript",
+        action="store_true",
+        help="保存 agentic 元认知 transcript 文件",
+    )
+    return agentic_parser

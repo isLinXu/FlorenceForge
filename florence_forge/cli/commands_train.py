@@ -7,7 +7,10 @@ from __future__ import annotations
 
 import logging
 from pathlib import Path
-from typing import Any, Dict, Optional, Tuple
+from typing import TYPE_CHECKING, Any, Dict, Optional, Tuple
+
+if TYPE_CHECKING:
+    import argparse
 
 from ._helpers import TASK_CONFIG_MAPPING, resolve_task_config
 
@@ -428,3 +431,46 @@ def _prepare_datasets(
         logger.info(f"验证数据集大小: {len(val_dataset)}")
 
     return train_dataset, val_dataset
+
+
+def register_train_parser(subparsers: "argparse._SubParsersAction", task_choices: list[str]) -> "argparse.ArgumentParser":
+    """注册 train 子命令参数解析器。"""
+    train_parser = subparsers.add_parser("train", help="运行训练任务")
+    train_parser.add_argument("--task", "-t", choices=task_choices, help="任务类型")
+    train_parser.add_argument("--config", "-c", help="配置文件路径")
+    train_parser.add_argument("--epochs", "-e", type=int, help="训练轮数")
+    train_parser.add_argument("--batch-size", "-b", type=int, help="批次大小")
+    train_parser.add_argument("--lr", "--learning-rate", type=float, help="学习率")
+    train_parser.add_argument("--output-dir", "-o", help="输出目录")
+    train_parser.add_argument(
+        "--override",
+        action="append",
+        nargs=2,
+        metavar=("KEY", "VALUE"),
+        help="覆盖任意配置项 (例如: --override data_config.batch_size 32)",
+    )
+    train_parser.add_argument("--model", "-m", help="模型名称")
+    train_parser.add_argument("--train-data", help="训练数据文件路径")
+    train_parser.add_argument("--val-data", help="验证数据文件路径")
+    train_parser.add_argument(
+        "--device",
+        "-d",
+        choices=["auto", "cpu", "cuda", "cuda:0", "cuda:1", "cuda:2", "cuda:3", "mps"],
+        default="auto",
+        help="训练设备 (默认: auto)",
+    )
+    train_parser.add_argument("--resume", "-r", help="从检查点恢复训练 (检查点目录路径)")
+    train_parser.add_argument(
+        "--tvp-config",
+        help="TVP 阶段 YAML 配置（如 configs/tvp/sft.yaml），走 MultiTaskTrainer 桥接训练",
+    )
+    train_parser.add_argument(
+        "--tvp-pipeline",
+        help="TVP 三阶段 pipeline YAML（如 configs/tvp/pipeline.yaml）",
+    )
+    train_parser.add_argument(
+        "--tvp-stage",
+        choices=["sft", "opd", "grpo"],
+        help="仅运行指定 TVP 阶段（需配合 --tvp-config）",
+    )
+    return train_parser
