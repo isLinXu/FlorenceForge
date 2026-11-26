@@ -1,0 +1,30 @@
+"""GQA controlled evaluation, replay, cost, E10 audit, and R2 faithfulness subpackage."""
+
+from __future__ import annotations
+
+import importlib
+from types import ModuleType
+
+__all__ = [
+    "answer_interface",
+    "answer_replay",
+    "comparison",
+    "conditions",
+    "cost",
+    "cost_instrumentation",
+    "dataset",
+    "e10_evaluation",
+    "e10_raw_evidence",
+    "e10_semantics",
+    "faithfulness",
+    "fault_injection",
+    "oracle_evidence",
+    "protocol",
+    "target_order",
+]
+
+
+def __getattr__(name: str) -> ModuleType:
+    if name in __all__:
+        return importlib.import_module(f".{name}", __name__)
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
