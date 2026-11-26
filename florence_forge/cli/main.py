@@ -961,6 +961,11 @@ def create_parser() -> argparse.ArgumentParser:
         action='store_true',
         help='使用自动混合精度加速推理'
     )
+    serve_parser.add_argument(
+        '--api-key',
+        default=None,
+        help='可选 API Key 鉴权令牌（也可通过 FLORENCE_FORGE_API_KEY 环境变量设置）'
+    )
     
     # 评估命令
     eval_parser = subparsers.add_parser('eval', help='运行模型评估')

@@ -6,6 +6,7 @@
 提供HTTP API接口用于模型推理服务
 """
 
+import hmac
 import json
 import logging
 import time
@@ -20,6 +21,7 @@ from ..utils.optional_dependencies import missing_dependency_message
 try:
     from fastapi import FastAPI, HTTPException, UploadFile, File
     from fastapi.middleware.cors import CORSMiddleware
+    from fastapi.responses import JSONResponse, PlainTextResponse
     import uvicorn
     FASTAPI_AVAILABLE = True
     try:
@@ -122,6 +124,7 @@ class ModelServer:
         description: str = "Florence-2 模型推理服务",
         version: Optional[str] = None,
         adaptive_backend: Optional[Any] = None,
+        api_key: Optional[str] = None,
     ):
         """初始化模型服务器
         
@@ -189,6 +192,24 @@ class ModelServer:
             allow_methods=["*"],
             allow_headers=["*"],
         )
+
+        resolved_key = api_key if api_key is not None else os.environ.get("FLORENCE_FORGE_API_KEY")
+        self.api_key: Optional[str] = resolved_key.strip() if isinstance(resolved_key, str) and resolved_key.strip() else None
+        if self.api_key is not None:
+            expected_key = self.api_key
+
+            @self.app.middleware("http")
+            async def _api_key_auth_middleware(request, call_next):
+                if request.method == "OPTIONS" or request.url.path in ("/", "/health"):
+                    return await call_next(request)
+                provided = request.headers.get("x-api-key")
+                if not provided:
+                    auth_header = request.headers.get("authorization", "")
+                    if auth_header.lower().startswith("bearer "):
+                        provided = auth_header[7:].strip()
+                if not provided or not hmac.compare_digest(provided, expected_key):
+                    return JSONResponse(status_code=401, content={"detail": "Invalid or missing API key"})
+                return await call_next(request)
         
         # 服务器统计信息
         self.stats = {
@@ -247,6 +268,7 @@ class ModelServer:
                     "inspect_region": "/agentic/inspect-region" if MULTIPART_AVAILABLE else None,
                     "health": "/health",
                     "stats": "/stats",
+                    "metrics": "/metrics",
                     "model_info": "/model/info"
                 }
             }
@@ -428,6 +450,34 @@ class ModelServer:
         async def get_model_info():
             """获取模型信息"""
             return self._get_model_info()
+
+        @self.app.get("/metrics", response_class=PlainTextResponse)
+        async def get_metrics():
+            """Prometheus 文本格式指标端点"""
+            uptime = time.time() - self.stats["start_time"]
+            total = self.stats["total_requests"]
+            avg_time = self.stats["total_inference_time"] / total if total > 0 else 0.0
+            lines = [
+                "# HELP florence_forge_requests_total Total inference requests",
+                "# TYPE florence_forge_requests_total counter",
+                f"florence_forge_requests_total {total}",
+                "# HELP florence_forge_requests_success_total Successful inference requests",
+                "# TYPE florence_forge_requests_success_total counter",
+                f"florence_forge_requests_success_total {self.stats['successful_requests']}",
+                "# HELP florence_forge_requests_failed_total Failed inference requests",
+                "# TYPE florence_forge_requests_failed_total counter",
+                f"florence_forge_requests_failed_total {self.stats['failed_requests']}",
+                "# HELP florence_forge_inference_duration_seconds_sum Total inference duration in seconds",
+                "# TYPE florence_forge_inference_duration_seconds_sum counter",
+                f"florence_forge_inference_duration_seconds_sum {self.stats['total_inference_time']:.6f}",
+                "# HELP florence_forge_inference_duration_seconds_avg Average inference duration in seconds",
+                "# TYPE florence_forge_inference_duration_seconds_avg gauge",
+                f"florence_forge_inference_duration_seconds_avg {avg_time:.6f}",
+                "# HELP florence_forge_uptime_seconds Server uptime in seconds",
+                "# TYPE florence_forge_uptime_seconds gauge",
+                f"florence_forge_uptime_seconds {uptime:.6f}",
+            ]
+            return PlainTextResponse("\n".join(lines) + "\n", media_type="text/plain; version=0.0.4; charset=utf-8")
         
         @self.app.post("/model/benchmark")
         async def benchmark_model(input_shape: List[int], num_runs: int = 100):
@@ -634,6 +684,7 @@ def create_server(
     device: str = "auto",
     backend: str = "native",
     adaptive_backend: Optional[Any] = None,
+    api_key: Optional[str] = None,
     **engine_kwargs
 ) -> ModelServer:
     """创建模型服务器的便捷函数
@@ -666,6 +717,7 @@ def create_server(
         host=host,
         port=port,
         adaptive_backend=adaptive_backend,
+        api_key=api_key,
     )
     
     return server

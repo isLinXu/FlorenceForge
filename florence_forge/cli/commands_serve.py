@@ -45,6 +45,7 @@ def run_serve_task(args: "Namespace") -> bool:
         batch_size=getattr(args, "batch_size", 1),
         use_amp=getattr(args, "use_amp", False),
         model_revision=model_revision,
+        api_key=getattr(args, "api_key", None),
     )
     server.run(host=host, port=port)
     return True
