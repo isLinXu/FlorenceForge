@@ -1,0 +1,53 @@
+{
+  "schema_version": 1,
+  "protocol_id": "gqa_r1_confirm_v1",
+  "frozen_at": "2026-11-27T04:03:47.384885+00:00",
+  "status": "executed_one_shot_confirmed",
+  "dataset": {
+    "questions": "data/gqa/val_balanced_confirm_seed20261127_n256/questions.json",
+    "questions_sha256": "687f03986656352e49429c88df3f7a12816394cfe04a5add7eecb5327fee1d70",
+    "manifest": "data/gqa/val_balanced_confirm_seed20261127_n256/subset_manifest.json",
+    "manifest_sha256": "6c1d24b21e749613fa8329f7ffd926490d49485b180e0b7c2bc1c408133545a0",
+    "image_root": "data/gqa/val_balanced_confirm_seed20261127_n256/images",
+    "question_count": 256,
+    "image_count": 256,
+    "zero_overlap_with": [
+      "data/gqa/val_balanced_seed42_n32/subset_manifest.json",
+      "data/gqa/val_balanced_holdout_seed20261027_n512/subset_manifest.json",
+      "data/gqa/val_balanced_dev_seed20261028_n256/subset_manifest.json"
+    ]
+  },
+  "frozen_code_sha256": {
+    "florence_forge/evaluation/gqa/semantic_state.py": "70fbb660181b07995e6192f6a6d2675b81fdf65e8bdda78c1163c007458e82e7",
+    "florence_forge/evaluation/gqa/program_parser.py": "d3b0a3e6f0f90ea904da683be9f996d2ca9e23f8ac963c5b9f0ee4209b952d44",
+    "florence_forge/evaluation/gqa/program_baselines.py": "85e03a86da9975a1402eaccc448f74a9d760384693f39d02a501ff77161e3135",
+    "florence_forge/evaluation/gqa/oracle_evidence.py": "47bcc3b738bb40208f4f403ac9cd7b7a7513415edaa3daa9a89a1822d7b736d5",
+    "florence_forge/evaluation/gqa/e9_matrix.py": "42a124f727b4ccb4330b90af5af7b4aad765d0eb46373a9ac7c50e84c8877da8",
+    "scripts/run_gqa_e9_dev224_full_hybrid.py": "648226172f88c663b444fb52e106a043ca1d328da6cd8ad7c3bdfc85d89d7ce4"
+  },
+  "execution": {
+    "model": "models/paligemma-3b-mix-224",
+    "backend_name": "paligemma",
+    "device": "mps",
+    "max_new_tokens": 16,
+    "num_beams": 1,
+    "seed": 42,
+    "answer_interface": "question_type",
+    "new_visual_calls_beyond_e9b": 0,
+    "output_dir": "runs/gqa_r1_confirm_seed20261127_n256"
+  },
+  "preregistered_endpoints": {
+    "primary_1": {
+      "comparison": "E9-D_vs_E9-B",
+      "minimum_delta_em_pp": 5.0,
+      "require_ci_strictly_positive": true
+    },
+    "primary_2": {
+      "comparison": "E9-D_vs_VisProg+FB_and_ViperGPT+FB",
+      "minimum_delta_em_pp": 0.0,
+      "require_ci_strictly_positive": true
+    },
+    "bootstrap_samples": 2000,
+    "confidence_level": 0.95
+  }
+}

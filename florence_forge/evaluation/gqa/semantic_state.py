@@ -227,6 +227,32 @@ def state_from_raw_observation(observation: Mapping[str, Any]) -> SemanticState:
             entry["field_paths"].add(fpath)
         return entry
 
+    # First pass: pair split detection fields (/steps/S/detections/I/label + bbox_xywh_normalized_1000)
+    det_labels: dict[tuple[str, str], tuple[str, str, str]] = {}
+    det_boxes: dict[tuple[str, str], tuple[float, float, float, float]] = {}
+    for field_rec in observation.get("fields") or []:
+        if not isinstance(field_rec, Mapping):
+            continue
+        fpath = str(field_rec.get("field_path") or "")
+        step_id = str(field_rec.get("source_step_id") or "")
+        value = field_rec.get("value")
+        m_det = re.match(r"^/steps/([^/]+)/detections/([^/]+)/(label|bbox_xywh_normalized_1000)$", fpath)
+        if m_det:
+            key_det = (m_det.group(1), m_det.group(2))
+            if m_det.group(3) == "label" and isinstance(value, str) and value.strip():
+                det_labels[key_det] = (value.strip(), step_id, fpath)
+            elif m_det.group(3) == "bbox_xywh_normalized_1000" and isinstance(value, Sequence) and len(value) == 4:
+                try:
+                    x, y, w, h = (float(v) for v in value)
+                    det_boxes[key_det] = (x, y, w, h)
+                except (TypeError, ValueError):
+                    pass
+
+    for key_det, (label, step_id, fpath) in det_labels.items():
+        entry = _ensure_obj(label, step_id, fpath)
+        if key_det in det_boxes and entry["bbox"] is None:
+            entry["bbox"] = det_boxes[key_det]
+
     for field_rec in observation.get("fields") or []:
         if not isinstance(field_rec, Mapping):
             continue

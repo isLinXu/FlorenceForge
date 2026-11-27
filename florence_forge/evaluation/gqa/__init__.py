@@ -20,8 +20,10 @@ __all__ = [
     "faithfulness",
     "fault_injection",
     "oracle_evidence",
+    "program_baselines",
     "program_parser",
     "protocol",
+    "raw_evidence_v2",
     "semantic_state",
     "target_order",
 ]
