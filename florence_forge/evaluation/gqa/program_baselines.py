@@ -380,7 +380,7 @@ def run_vipergpt_style(
         exec(compile(code, "<vipergpt_sandbox>", "exec"), safe_globals, local_ns)  # noqa: S102
         fn = local_ns["execute_command"]
         raw_ans = fn(_FrozenImagePatch(state))
-    except (ValueError, LookupError) as exc:
+    except (ValueError, LookupError, AttributeError, TypeError) as exc:
         return BaselineExecResult("vipergpt_style", "abstained", None, generated_code=code, reason=str(exc))
 
     if raw_ans is None or str(raw_ans).strip() == "":
