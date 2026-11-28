@@ -6,6 +6,8 @@ import importlib
 from types import ModuleType
 
 __all__ = [
+    "active_verification",
+    "rex_omni_grounder",
     "answer_interface",
     "answer_replay",
     "comparison",
