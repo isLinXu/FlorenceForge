@@ -266,3 +266,6 @@ validation_results/
 
 # Frontend dependencies
 node_modules/
+
+# Keep LaTeX manuscripts outside the code repository
+paper/
