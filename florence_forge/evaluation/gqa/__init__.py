@@ -7,6 +7,7 @@ from types import ModuleType
 
 __all__ = [
     "active_verification",
+    "florence2_grounder",
     "rex_omni_grounder",
     "answer_interface",
     "answer_replay",
